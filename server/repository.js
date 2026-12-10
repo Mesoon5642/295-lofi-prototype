@@ -71,20 +71,42 @@ export async function listChildren(childIds) {
   }))
 }
 
+const CREATE_CHILD_ATTEMPTS = 5
+
 // Creates a child profile with default settings and links it to the grown-up who made
 // it. Names are trimmed; a grown-up can't have two children with the same name
 // (ignoring case), since the name is how they tell them apart.
+//
+// The name check and the link are one atomic step on the grown-up's document: the new
+// id is only added if their child list is exactly what the check saw. If another
+// request changed it in between (e.g. two "Add child" taps at once), the check runs
+// again on the fresh list, so two requests can't both add the same name.
 export async function createChild(adultId, name) {
   if (typeof name !== 'string' || name.trim() === '') throw new HttpError(400, 'Please enter a name')
   const trimmed = name.trim()
+  for (let attempt = 0; attempt < CREATE_CHILD_ATTEMPTS; attempt += 1) {
+    const created = await tryCreateChild(adultId, trimmed)
+    if (created) return created
+  }
+  throw new HttpError(409, 'Your children were being changed at the same time. Please try again.')
+}
+
+// One attempt: the child, or null when the grown-up's child list changed under it.
+async function tryCreateChild(adultId, name) {
   const adult = await Adult.findById(adultId)
   if (!adult) throw new HttpError(404, 'No grown-up with that id')
-  const clash = await ChildProfile.findOne({ _id: { $in: adult.childIds }, name: trimmed })
+  const clash = await ChildProfile.findOne({ _id: { $in: adult.childIds }, name })
     .collation({ locale: 'en', strength: 2 })
   if (clash) throw new HttpError(409, `There is already a child called ${clash.name}`)
 
-  const child = await ChildProfile.create({ _id: `child-${randomUUID()}`, name: trimmed })
-  await Adult.updateOne({ _id: adult._id }, { $addToSet: { childIds: child.id } })
+  const child = new ChildProfile({ _id: `child-${randomUUID()}`, name })
+  await child.validate()
+  const linked = await Adult.updateOne(
+    { _id: adult._id, childIds: adult.childIds },
+    { $push: { childIds: child.id } },
+  )
+  if (linked.modifiedCount === 0) return null
+  await child.save()
   return { id: child.id, name: child.name, settings: { ...DEFAULT_SETTINGS, ...plain(child.settings) } }
 }
 

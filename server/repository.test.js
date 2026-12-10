@@ -21,6 +21,7 @@ import { Adult, ChildProfile, Image, Round, Session, TestSession, Word } from '.
 import {
   applyRoundAction,
   applyTestSessionAction,
+  createChild,
   createRound,
   endTestSession,
   getActiveTestSession,
@@ -383,6 +384,35 @@ describe('settings', () => {
 
   it('returns null for an unknown child', async () => {
     expect(await saveSettings('child-nobody', { textSize: 'large' })).toBeNull()
+  })
+})
+
+describe('createChild', () => {
+  async function adminId() {
+    return (await Adult.findOne({ username: 'admin' }))._id
+  }
+
+  it('lets only one of several simultaneous requests add the same name', async () => {
+    const adult = await adminId()
+    const results = await Promise.allSettled(
+      ['Sam', 'sam', ' SAM ', 'Sam'].map((name) => createChild(adult, name)),
+    )
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    for (const r of results.filter((r) => r.status === 'rejected')) {
+      expect(r.reason).toMatchObject({ status: 409 })
+    }
+    const { childIds } = await Adult.findById(adult)
+    const names = (await ChildProfile.find({ _id: { $in: childIds } })).map((c) => c.name.toLowerCase())
+    expect(names.filter((n) => n === 'sam')).toHaveLength(1)
+    expect(await ChildProfile.countDocuments({ name: /^sam$/i })).toBe(1)
+  })
+
+  it('still adds different names requested at the same time', async () => {
+    const adult = await adminId()
+    await Promise.all(['Ben', 'Cara', 'Dev'].map((name) => createChild(adult, name)))
+    const { childIds } = await Adult.findById(adult)
+    expect(childIds).toHaveLength(4)
+    expect(await ChildProfile.countDocuments({ _id: { $in: childIds } })).toBe(4)
   })
 })
 
