@@ -15,7 +15,7 @@ React app (localhost:5173)  ──fetch + CORS──▶  Express API (localhost:
 ### Prerequisites
 
 - **Node.js 22.22 or newer** (React Router 8 requires it). Check with `node --version`.
-- **No MongoDB install is needed.** Without `MONGODB_URI`, the API starts an embedded MongoDB (via `mongodb-memory-server`). The first run downloads a MongoDB binary (about 100 MB) into your npm cache, so it needs internet access once.
+- **No MongoDB install is needed.** Without `MONGODB_URI`, the API starts an embedded MongoDB (via `mongodb-memory-server`), run as a single-node replica set so multi-step writes can use transactions. The first run downloads a MongoDB binary (about 100 MB) into your npm cache, so it needs internet access once.
 
 ### First run
 
@@ -61,8 +61,9 @@ Copy `.env.example` to `.env` and change what you need. The API reads it through
 | --- | --- | --- |
 | `PORT` | `3001` | API port |
 | `CLIENT_ORIGIN` | `http://localhost:5173,http://localhost:4173` | Origins the API allows through CORS |
-| `MONGODB_URI` | *(unset → embedded MongoDB)* | A local install (`mongodb://localhost:27017/reading-game`) or a MongoDB Atlas connection string |
+| `MONGODB_URI` | *(unset → embedded MongoDB)* | A local install (`mongodb://localhost:27017/reading-game`) or a MongoDB Atlas connection string. Use a replica set (Atlas is one; locally, `mongod --replSet`) so multi-step writes run in transactions; a standalone server works but the API warns that they won't |
 | `MONGODB_DATA_DIR` | `.data/mongo` | Where the embedded MongoDB keeps its files |
+| `MONGODB_EMBEDDED_PORT` | *(saved in `<data dir>/embedded-port`)* | Port for the embedded MongoDB. A replica set records its port in its data files, so a saved database always restarts on the same port |
 | `VITE_API_URL` | `http://localhost:3001` | Where the React app finds the API |
 | `COOKIE_SECURE` | `false` (`true` when `NODE_ENV=production`) | Send the session cookie over HTTPS only |
 
@@ -120,7 +121,7 @@ No test uses mocks, spies, stubbed modules or fake timers. Stand-ins are passed 
 
 - **"Can't reach the game" in the browser:** the API isn't running or `VITE_API_URL` is wrong. Check the `api` output in the terminal.
 - **API exits with `EADDRINUSE`:** something else is using port 3001. Stop it or set `PORT` (and `VITE_API_URL`).
-- **Embedded MongoDB won't start:** another API or `db:seed` process still has `.data/mongo` open. Stop it (or end any stray `mongod` process), then try again.
+- **Embedded MongoDB won't start:** another API or `db:seed` process still has `.data/mongo` open, or something else holds the port saved in `.data/mongo/embedded-port`. Stop it (or end any stray `mongod` process), then try again.
 - **Hear buttons do nothing:** open the browser console. A "Could not load the … clip" warning means the clip file is missing or the API isn't reachable.
 - **CORS errors in the console:** the page's origin isn't in `CLIENT_ORIGIN`.
 - **Stuck on the sign-in screen, or "Please sign in again":** the session cookie isn't being sent. Check that the app and the API are on the same site (see Configuration), and that `COOKIE_SECURE` isn't `true` on plain `http://`. `npm run db:seed` also signs everyone out.
