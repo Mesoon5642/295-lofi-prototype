@@ -1,6 +1,6 @@
 // @vitest-environment node
 import mongoose from 'mongoose'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MATCH_THE_WORD, PRACTICE_TRICKY_WORDS } from '../src/content/activities.js'
 import { DEFAULT_SETTINGS } from '../src/content/settings.js'
 import { REQUIRED_TASK_IDS } from '../src/content/testTasks.js'
@@ -452,6 +452,26 @@ describe('sessions', () => {
     const second = await signIn('admin', 'admin')
     await signOut(await findSession(second.token))
     expect(await findSession(second.token)).toBeNull()
+  })
+
+  it('signing in again on a device replaces its previous session', async () => {
+    const first = await signIn('admin', 'admin')
+    const second = await signIn('admin', 'admin', { previousToken: first.token })
+    expect(await findSession(first.token)).toBeNull()
+    expect(await findSession(second.token)).not.toBeNull()
+    expect(await Session.countDocuments()).toBe(1)
+  })
+
+  it('keeps the previous session when the new one cannot be saved', async () => {
+    const first = await signIn('admin', 'admin')
+    const create = vi.spyOn(Session, 'create').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(signIn('admin', 'admin', { previousToken: first.token })).rejects.toThrow('disk full')
+    } finally {
+      create.mockRestore()
+    }
+    expect(await findSession(first.token)).not.toBeNull()
+    expect(await Session.countDocuments()).toBe(1)
   })
 
   it('starts unlocked, and re-unlocks with the password for a limited time', async () => {

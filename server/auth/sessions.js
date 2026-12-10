@@ -5,6 +5,7 @@
 // password was entered within ELEVATED_MS (signing in counts) and it hasn't been locked.
 
 import { createHash, randomBytes } from 'node:crypto'
+import { withTransaction } from '../db.js'
 import { Adult, ChildProfile, Session } from '../models/index.js'
 import { verifyPassword } from './passwords.js'
 
@@ -61,9 +62,11 @@ export class AuthError extends Error {
 
 // Checks the username and password and starts a session, already unlocked (the
 // password was just entered) so the grown-up can pick a child or open their view.
-// Resolves with { token, expiresAt, view }; rejects with AuthError (401 wrong,
-// 429 locked out).
-export async function signIn(username, password) {
+// `previousToken` is the device's current session cookie, if any: it is ended in the
+// same transaction that starts the new session, so the device never holds two live
+// sessions, and a failure keeps the old session. Resolves with { token, expiresAt,
+// view }; rejects with AuthError (401 wrong, 429 locked out).
+export async function signIn(username, password, { previousToken } = {}) {
   if (typeof username !== 'string' || typeof password !== 'string') {
     throw new AuthError(401, 'That username or password is not right.')
   }
@@ -78,11 +81,21 @@ export async function signIn(username, password) {
 
   const token = randomBytes(32).toString('base64url')
   const expiresAt = new Date(Date.now() + SESSION_MS)
-  const session = await Session.create({
-    _id: hashToken(token),
-    adultId: adult._id,
-    expiresAt,
-    elevatedUntil: new Date(Date.now() + ELEVATED_MS),
+  const session = await withTransaction(async () => {
+    // Old session first: even without transaction support, a failure in between
+    // leaves the device signed out rather than with two valid sessions.
+    if (typeof previousToken === 'string' && previousToken !== '') {
+      await Session.deleteOne({ _id: hashToken(previousToken) })
+    }
+    const [created] = await Session.create([
+      {
+        _id: hashToken(token),
+        adultId: adult._id,
+        expiresAt,
+        elevatedUntil: new Date(Date.now() + ELEVATED_MS),
+      },
+    ])
+    return created
   })
   return { token, expiresAt, view: await describe(session, adult) }
 }

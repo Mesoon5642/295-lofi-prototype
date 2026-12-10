@@ -83,6 +83,25 @@ describe('sign-in', () => {
     expect(browser.hasCookie()).toBe(false)
   })
 
+  it('signing in again on the same device ends its old session', async () => {
+    const first = await client().call('/api/auth/sign-in', {
+      method: 'POST',
+      body: { username: 'admin', password: 'admin' },
+    })
+    const oldCookie = first.setCookie.split(';')[0]
+    const again = await fetch(`${base}/api/auth/sign-in`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Cookie: oldCookie },
+      body: JSON.stringify({ username: 'admin', password: 'admin' }),
+    })
+    expect(again.status).toBe(200)
+    const reuse = await fetch(`${base}/api/auth/session`, { headers: { Origin: ORIGIN, Cookie: oldCookie } })
+    expect(reuse.status).toBe(401)
+    const fresh = again.headers.get('set-cookie').split(';')[0]
+    const current = await fetch(`${base}/api/auth/session`, { headers: { Origin: ORIGIN, Cookie: fresh } })
+    expect(current.status).toBe(200)
+  })
+
   it('signs out, after which the cookie no longer works', async () => {
     const browser = await signedIn()
     expect((await browser.call('/api/auth/sign-out', { method: 'POST' })).status).toBe(200)
