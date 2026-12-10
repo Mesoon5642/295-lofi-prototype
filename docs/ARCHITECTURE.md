@@ -251,7 +251,7 @@ Access: **public**, **session** (signed in), or **unlocked** (signed in + passwo
 | GET | `/api/rounds/:roundId` | session | | Round |
 | POST | `/api/rounds/:roundId/actions` | session | one action | Round after the action |
 | GET | `/api/words` | session | | `[{ word, hint, pictureId }]` |
-| GET | `/api/images/:imageId` | public | | image bytes, with a sandboxing CSP and `nosniff` |
+| GET | `/api/images/:imageId` | public | | image bytes, with a sandboxing CSP and `nosniff`; `Cache-Control: no-cache` plus a content-hash `ETag`, so browsers revalidate (304 when unchanged) and a replaced picture shows at once |
 | POST | `/api/demo/reset` | unlocked | | `{ ok: true }` |
 | GET | `/api/test-sessions` | unlocked | | `[{ id, testerLabel, childId, status, startedAt, endedAt }]` newest first |
 | POST | `/api/test-sessions` | unlocked | `{ testerLabel, childId, taskIds }` | 201 session (resets demo data); 409 when one is active |

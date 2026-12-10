@@ -1,4 +1,5 @@
 // @vitest-environment node
+import http from 'node:http'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { clipName, spokenPhrases } from '../src/audio/clips.js'
 import { ACTIVITIES, MATCH_THE_WORD, PRACTICE_TRICKY_WORDS } from '../src/content/activities.js'
@@ -6,6 +7,7 @@ import { DEFAULT_SETTINGS } from '../src/content/settings.js'
 import { createApp } from './app.js'
 import { SESSION_COOKIE, clearFailures } from './auth/sessions.js'
 import { connectDatabase, disconnectDatabase } from './db.js'
+import { Image } from './models/index.js'
 import { reseed } from './seed/seed.js'
 import { SEED_CHILD, SEED_ROUNDS } from './seed/seedData.js'
 import { SEED_WORDS } from './seed/words.js'
@@ -408,6 +410,36 @@ describe('words and images', () => {
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(await response.text()).toMatch(/^<svg/)
     expect((await fetch(`${base}/api/images/nope`)).status).toBe(404)
+  })
+
+  it('makes browsers recheck images, so a replaced picture shows straight away', async () => {
+    const first = await fetch(`${base}/api/images/cat`)
+    expect(first.headers.get('cache-control')).toBe('public, no-cache')
+    const etag = first.headers.get('etag')
+    expect(etag).toMatch(/^"[A-Za-z0-9_-]{43}"$/)
+
+    // How a browser checks its cached copy. (fetch() would add Cache-Control: no-cache,
+    // which forces a full response, so this uses a plain HTTP request.)
+    const revalidate = () =>
+      new Promise((resolve, reject) => {
+        http
+          .get(`${base}/api/images/cat`, { headers: { 'If-None-Match': etag } }, (response) => {
+            let body = ''
+            response.setEncoding('utf8')
+            response.on('data', (chunk) => (body += chunk))
+            response.on('end', () => resolve({ status: response.statusCode, etag: response.headers.etag, body }))
+          })
+          .on('error', reject)
+      })
+
+    expect(await revalidate()).toMatchObject({ status: 304, body: '' })
+
+    const replacement = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+    await Image.updateOne({ _id: 'cat' }, { data: Buffer.from(replacement) })
+    const changed = await revalidate()
+    expect(changed.status).toBe(200)
+    expect(changed.etag).not.toBe(etag)
+    expect(changed.body).toBe(replacement)
   })
 })
 
