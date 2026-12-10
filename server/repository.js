@@ -304,9 +304,13 @@ function isDuplicateKey(error) {
 // Starting a session and New Tester Reset both give the next tester a clean start: the
 // grown-up's children's rounds go back to the sample rounds, and the session child's
 // reading settings go back to the defaults (so one tester's bigger text doesn't carry over).
-async function resetForTester(childIds, childId) {
-  await resetDemoData(childIds)
-  await saveSettings(childId, DEFAULT_SETTINGS)
+// Both happen in one transaction, so the next tester never starts with reset rounds but
+// the last tester's settings (or the other way round).
+function resetForTester(childIds, childId) {
+  return withTransaction(async () => {
+    await resetDemoData(childIds)
+    await saveSettings(childId, DEFAULT_SETTINGS)
+  })
 }
 
 // Starts a session for the grown-up: { testerLabel, childId, taskIds }. Required tasks
@@ -463,10 +467,14 @@ export async function endTestSession(adultId, id, { now = new Date() } = {}) {
 }
 
 // Ends the session, gives the next tester a clean start (see resetForTester), and
-// resolves with { session, nextLabel }, or null if there is no such session.
+// resolves with { session, nextLabel }, or null if there is no such session. Ending and
+// resetting are one transaction: if any part fails, the session is still running and
+// nothing was reset, so the facilitator can simply try again.
 export async function newTesterReset(adultId, id, { childIds, now = new Date() } = {}) {
-  const session = await endTestSession(adultId, id, { now })
-  if (!session) return null
-  await resetForTester(childIds, session.childId)
-  return { session, nextLabel: nextTesterLabel(session.testerLabel) }
+  return withTransaction(async () => {
+    const session = await endTestSession(adultId, id, { now })
+    if (!session) return null
+    await resetForTester(childIds, session.childId)
+    return { session, nextLabel: nextTesterLabel(session.testerLabel) }
+  })
 }

@@ -783,6 +783,27 @@ describe('test sessions', () => {
     expect((await getChild(CHILD_ID)).settings).toEqual(DEFAULT_SETTINGS)
   })
 
+  it('newTesterReset changes nothing when resetting the settings fails', async () => {
+    const session = await begin()
+    await saveSettings(CHILD_ID, { textSize: 'large' })
+    const { round } = await start()
+    const rounds = await getRounds()
+    const settings = vi
+      .spyOn(ChildProfile, 'findByIdAndUpdate')
+      .mockImplementationOnce(() => Promise.reject(new Error('disk full')))
+    try {
+      await expect(
+        newTesterReset(ADULT, session.id, { childIds: [CHILD_ID], now: at(30) }),
+      ).rejects.toThrow('disk full')
+    } finally {
+      settings.mockRestore()
+    }
+    expect(await getRounds()).toEqual(rounds)
+    expect(await getRound(round.id)).toEqual(round)
+    expect((await getChild(CHILD_ID)).settings.textSize).toBe('large')
+    expect((await getTestSession(ADULT, session.id)).status).toBe('active')
+  })
+
   it('newTesterReset returns null for an unknown session, and resets nothing', async () => {
     const session = await begin()
     const { round } = await start()
