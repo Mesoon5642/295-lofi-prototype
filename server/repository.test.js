@@ -623,6 +623,22 @@ describe('test sessions', () => {
     expect((await getChild(CHILD_ID)).settings).toEqual(DEFAULT_SETTINGS)
   })
 
+  it('startTestSession leaves rounds and settings alone when saving the session fails', async () => {
+    await saveSettings(CHILD_ID, { textSize: 'large' })
+    const { round } = await start()
+    const rounds = await getRounds()
+    const create = vi.spyOn(TestSession, 'create').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(begin()).rejects.toThrow('disk full')
+    } finally {
+      create.mockRestore()
+    }
+    expect(await getRounds()).toEqual(rounds)
+    expect(await getRound(round.id)).toEqual(round)
+    expect((await getChild(CHILD_ID)).settings.textSize).toBe('large')
+    expect(await TestSession.countDocuments()).toBe(0)
+  })
+
   it('getTestSession and getActiveTestSession only reach the grown-up’s own sessions', async () => {
     const session = await begin()
     expect(await getTestSession(ADULT, session.id)).toEqual(session)

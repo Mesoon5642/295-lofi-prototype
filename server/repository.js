@@ -310,7 +310,9 @@ async function resetForTester(childIds, childId) {
 }
 
 // Starts a session for the grown-up: { testerLabel, childId, taskIds }. Required tasks
-// are always included. Resets demo data first. 409 when one is already active.
+// are always included. Resets demo data first, in the same transaction as saving the
+// session, so a failed start leaves the child's progress alone. 409 when one is
+// already active.
 export async function startTestSession(adultId, input, { childIds, now = new Date() } = {}) {
   const { testerLabel, childId, taskIds = [] } = isPlainObject(input) ? input : {}
   if (typeof testerLabel !== 'string' || testerLabel.trim() === '' || testerLabel.trim().length > 60) {
@@ -322,19 +324,24 @@ export async function startTestSession(adultId, input, { childIds, now = new Dat
   }
 
   return withLock(`test-start:${adultId}`, async () => {
-    if (await TestSession.exists({ adultId, status: 'active' })) throw new HttpError(409, ACTIVE_SESSION_TAKEN)
-    await resetForTester(childIds, childId)
-    const session = createTestSession({
-      id: `test-${randomUUID()}`,
-      testerLabel: testerLabel.trim(),
-      adultId,
-      childId,
-      taskIds,
-      now: now.toISOString(),
-    })
-    const { id, ...fields } = session
     try {
-      return plain(await TestSession.create({ ...fields, _id: id }))
+      return await withTransaction(async () => {
+        if (await TestSession.exists({ adultId, status: 'active' })) {
+          throw new HttpError(409, ACTIVE_SESSION_TAKEN)
+        }
+        await resetForTester(childIds, childId)
+        const session = createTestSession({
+          id: `test-${randomUUID()}`,
+          testerLabel: testerLabel.trim(),
+          adultId,
+          childId,
+          taskIds,
+          now: now.toISOString(),
+        })
+        const { id, ...fields } = session
+        const [created] = await TestSession.create([{ ...fields, _id: id }])
+        return plain(created)
+      })
     } catch (error) {
       if (isDuplicateKey(error)) throw new HttpError(409, ACTIVE_SESSION_TAKEN)
       throw error
