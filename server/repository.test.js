@@ -446,6 +446,19 @@ describe('resetDemoData', () => {
     expect((await getChild(CHILD_ID)).settings.textSize).toBe('large')
     expect(await listWords()).toHaveLength(SEED_WORDS.length)
   })
+
+  it('keeps the child’s progress when restoring the sample rounds fails', async () => {
+    const { round } = await start()
+    const before = await getRounds()
+    const insert = vi.spyOn(Round, 'insertMany').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(resetDemoData()).rejects.toThrow('disk full')
+    } finally {
+      insert.mockRestore()
+    }
+    expect(await getRounds()).toEqual(before)
+    expect(await getRound(round.id)).toEqual(round)
+  })
 })
 
 describe('sessions', () => {

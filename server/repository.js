@@ -280,13 +280,16 @@ export async function applyRoundAction(roundId, input, { now = new Date() } = {}
 
 // Removes the rounds of the given children (every child when `childIds` is omitted) and
 // restores their sample rounds. Profiles, accounts, words, images, and settings are kept.
+// One transaction: if restoring the samples fails, the old rounds are kept.
 export async function resetDemoData(childIds) {
   const scope = childIds === undefined ? {} : { childId: { $in: childIds } }
-  await Round.deleteMany(scope)
   const samples = SEED_ROUNDS.filter((round) => childIds === undefined || childIds.includes(round.childId))
-  if (samples.length > 0) {
-    await Round.insertMany(samples.map(({ id, ...round }) => ({ ...round, _id: id })))
-  }
+  await withTransaction(async () => {
+    await Round.deleteMany(scope)
+    if (samples.length > 0) {
+      await Round.insertMany(samples.map(({ id, ...round }) => ({ ...round, _id: id })))
+    }
+  })
 }
 
 // Usability test sessions (see src/game/testSession.js). Every function takes the
