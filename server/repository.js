@@ -29,6 +29,11 @@ function plain(doc) {
   return doc == null ? null : JSON.parse(JSON.stringify(doc))
 }
 
+// MongoDB's error for a write that breaks a unique index.
+function isDuplicateKey(error) {
+  return error?.code === 11000
+}
+
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -197,6 +202,10 @@ export async function getGames(childId) {
 // one (so a double tap can't start two). Questions come from the word list. A Tricky
 // Words round uses the child's tricky words as targets; with none, it falls back to
 // a regular Match the Word round. Resolves with { round, created }.
+//
+// The lock stops two requests in this process from racing; a unique index on rounds
+// (one in-progress round per child per game) stops requests in different API
+// processes. If another process wins, its round is returned instead.
 export async function createRound(childId, activityId, { rng = Math.random, now = new Date() } = {}) {
   if (!ACTIVITIES.some((activity) => activity.id === activityId)) {
     throw new HttpError(400, 'Unknown activity')
@@ -226,7 +235,14 @@ export async function createRound(childId, activityId, { rng = Math.random, now 
       targets: trickyWords.length > 0 ? trickyWords : undefined,
     })
     const { id, ...fields } = round
-    return { round: plain(await Round.create({ ...fields, _id: id })), created: true }
+    try {
+      return { round: plain(await Round.create({ ...fields, _id: id })), created: true }
+    } catch (error) {
+      if (!isDuplicateKey(error)) throw error
+      const [winner] = await getRounds({ childId, activityId: activity.id, status: 'in_progress' })
+      if (!winner) throw error
+      return { round: winner, created: false }
+    }
   })
 }
 
@@ -296,10 +312,6 @@ export async function resetDemoData(childIds) {
 // signed-in grown-up's id and only reaches that grown-up's sessions.
 
 const ACTIVE_SESSION_TAKEN = 'A usability test session is already running. End it first.'
-
-function isDuplicateKey(error) {
-  return error?.code === 11000
-}
 
 // Starting a session and New Tester Reset both give the next tester a clean start: the
 // grown-up's children's rounds go back to the sample rounds, and the session child's

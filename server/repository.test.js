@@ -229,6 +229,33 @@ describe('schemas', () => {
 })
 
 describe('createRound', () => {
+  it('lets the database hold only one in-progress round per child per game', async () => {
+    const { round } = await start()
+    await Round.init()
+    const { id, ...fields } = round
+    await expect(Round.create({ ...fields, _id: `${id}-copy` })).rejects.toMatchObject({ code: 11000 })
+    // Finished rounds and other games are not limited.
+    await expect(
+      Round.create({ ...fields, _id: `${id}-tricky`, activityId: PRACTICE_TRICKY_WORDS.id }),
+    ).resolves.toBeTruthy()
+    await Round.updateOne({ _id: id }, { status: 'completed', completedAt: NOW })
+    await expect(Round.create({ ...fields, _id: `${id}-next` })).resolves.toBeTruthy()
+  })
+
+  it('returns the round another API process just started instead of a second one', async () => {
+    const { round: other } = await start()
+    // This process's check runs before the other process's round is visible to it.
+    const find = vi.spyOn(Round, 'find').mockReturnValueOnce(Promise.resolve([]))
+    let result
+    try {
+      result = await start(MATCH_THE_WORD.id, 2)
+    } finally {
+      find.mockRestore()
+    }
+    expect(result).toEqual({ round: other, created: false })
+    expect(await getRounds({ childId: CHILD_ID, status: 'in_progress' })).toEqual([other])
+  })
+
   it('builds a fresh Match the Word round from the database word list', async () => {
     const { round, created } = await start()
     expect(created).toBe(true)
