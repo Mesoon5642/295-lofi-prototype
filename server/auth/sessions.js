@@ -26,7 +26,8 @@ export async function isLockedOut(key, now = Date.now()) {
 }
 
 // One atomic update, so simultaneous wrong guesses are all counted: adds one to the
-// count in the current window, or starts a new window at 1.
+// count in the current window, or starts a new window at 1. `expiresAt` (the end of
+// the window) lets MongoDB's TTL monitor delete the record once it no longer matters.
 async function recordFailure(key, now = Date.now()) {
   const inWindow = { $gte: ['$first', new Date(now - FAILURE_WINDOW_MS)] }
   await LoginFailure.updateOne(
@@ -38,6 +39,7 @@ async function recordFailure(key, now = Date.now()) {
           first: { $cond: [inWindow, '$first', new Date(now)] },
         },
       },
+      { $set: { expiresAt: { $add: ['$first', FAILURE_WINDOW_MS] } } },
     ],
     { upsert: true, updatePipeline: true },
   )

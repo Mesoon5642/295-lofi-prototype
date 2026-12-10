@@ -528,6 +528,17 @@ describe('sessions', () => {
     await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
   })
 
+  it('has MongoDB delete failure records once their window ends', async () => {
+    const before = Date.now()
+    await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
+    const { first, expiresAt } = await LoginFailure.findById('user:admin').lean()
+    expect(first.getTime()).toBeGreaterThanOrEqual(before)
+    expect(expiresAt.getTime() - first.getTime()).toBe(15 * 60 * 1000)
+    await LoginFailure.init()
+    const indexes = await LoginFailure.collection.indexes()
+    expect(indexes).toContainEqual(expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }))
+  })
+
   it('counts every one of several simultaneous wrong passwords', async () => {
     await Promise.allSettled(Array.from({ length: 5 }, () => signIn('admin', 'nope')))
     expect((await LoginFailure.findById('user:admin').lean()).count).toBe(5)
@@ -535,7 +546,9 @@ describe('sessions', () => {
   })
 
   it('starts a new count once the lockout window has passed, and clears it on success', async () => {
-    await LoginFailure.create({ _id: 'user:admin', first: new Date(Date.now() - 16 * 60 * 1000), count: 5 })
+    const first = new Date(Date.now() - 16 * 60 * 1000)
+    const expiresAt = new Date(first.getTime() + 15 * 60 * 1000)
+    await LoginFailure.create({ _id: 'user:admin', first, count: 5, expiresAt })
     expect(await isLockedOut('user:admin')).toBe(false)
     await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
     expect((await LoginFailure.findById('user:admin').lean()).count).toBe(1)
