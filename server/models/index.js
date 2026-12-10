@@ -1,6 +1,7 @@
 export { Adult } from './Adult.js'
 export { ChildProfile } from './ChildProfile.js'
 export { Image } from './Image.js'
+export { LoginFailure } from './LoginFailure.js'
 export { Round } from './Round.js'
 export { Session } from './Session.js'
 export { TestSession } from './TestSession.js'

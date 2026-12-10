@@ -11,13 +11,14 @@ import {
   clearFailures,
   findSession,
   isElevated,
+  isLockedOut,
   lock,
   signIn,
   signOut,
   unlock,
 } from './auth/sessions.js'
 import { connectDatabase, disconnectDatabase } from './db.js'
-import { Adult, ChildProfile, Image, Round, Session, TestSession, Word } from './models/index.js'
+import { Adult, ChildProfile, Image, LoginFailure, Round, Session, TestSession, Word } from './models/index.js'
 import {
   applyRoundAction,
   applyTestSessionAction,
@@ -76,7 +77,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-  clearFailures()
+  await clearFailures()
   await reseed()
 })
 
@@ -185,7 +186,16 @@ describe('seeding', () => {
   it('uses the expected collection names', async () => {
     await signIn('admin', 'admin')
     const names = (await mongoose.connection.db.listCollections().toArray()).map((c) => c.name)
-    expect(names.sort()).toEqual(['adults', 'childProfiles', 'images', 'rounds', 'sessions', 'testSessions', 'words'])
+    expect(names.sort()).toEqual([
+      'adults',
+      'childProfiles',
+      'images',
+      'loginFailures',
+      'rounds',
+      'sessions',
+      'testSessions',
+      'words',
+    ])
   })
 })
 
@@ -504,6 +514,33 @@ describe('sessions', () => {
       await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
     }
     await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('keeps lockouts in the database, so they outlast an API restart', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
+    }
+    const stored = await LoginFailure.findById('user:admin').lean()
+    expect(stored).toMatchObject({ count: 5 })
+    // A fresh process has no memory of its own; only the stored record remains.
+    await LoginFailure.deleteMany({})
+    await LoginFailure.create(stored)
+    await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('counts every one of several simultaneous wrong passwords', async () => {
+    await Promise.allSettled(Array.from({ length: 5 }, () => signIn('admin', 'nope')))
+    expect((await LoginFailure.findById('user:admin').lean()).count).toBe(5)
+    await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('starts a new count once the lockout window has passed, and clears it on success', async () => {
+    await LoginFailure.create({ _id: 'user:admin', first: new Date(Date.now() - 16 * 60 * 1000), count: 5 })
+    expect(await isLockedOut('user:admin')).toBe(false)
+    await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
+    expect((await LoginFailure.findById('user:admin').lean()).count).toBe(1)
+    await signIn('admin', 'admin')
+    expect(await LoginFailure.findById('user:admin')).toBeNull()
   })
 
   it('finds nothing for unknown, expired, or signed-out tokens', async () => {

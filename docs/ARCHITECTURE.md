@@ -168,6 +168,7 @@ Every model's JSON output drops `__v` and uses a string `id` instead of `_id` (W
 - **ChildProfile** (`childProfiles`): `_id: String` ('child-alex' for the seed, 'child-<uuid>' when made in the app), `name` (required, 1–60 after trimming), `settings: { textSize, font, wordAudio, explanations }`, `createdAt`. Each setting is an enum from `SETTING_VALUES`, defaulting to `DEFAULT_SETTINGS`. Who can see a child is stored on each Adult (`childIds`), not on the child, so several grown-ups can share one child (many-to-many).
 - **Adult** (`adults`): `username` (unique), `role` ('parent' | 'teacher'), `childIds: [String]` (the children this grown-up may see), `passwordHash`, `passwordSalt` (scrypt). The hash and salt are never included in JSON.
 - **Session** (`sessions`): `_id` = SHA-256 of the cookie token (the token itself is never stored), `adultId`, `createdAt`, `expiresAt` (TTL index: MongoDB deletes expired sessions), `elevatedUntil: Date | null`, `activeChildId: String | null` (the child playing on this device).
+- **LoginFailure** (`loginFailures`): `_id` = `user:<username>` (sign-in) or `session:<id>` (unlock), `first` (start of the 15-minute window), `count`. Five wrong passwords in the window lock that key out. Updated with one atomic upsert per failure and deleted on success; stored in MongoDB so lockouts survive restarts and are shared by every API process.
 - **Word** (`words`): `_id` = the word itself (lowercase letters, spaces, `'` or `-`), `hint` (≤ 200), `pictureId` (refs Image). JSON: `{ word, hint, pictureId }`.
 - **Image** (`images`): `_id` (lowercase letters, digits, `-`), `contentType` ('image/svg+xml' | 'image/png' | 'image/jpeg' | 'image/webp'), `data: Buffer` (1 byte–1 MB), `description` (for grown-ups only). JSON leaves out `data`.
 - **Round** (`rounds`): `_id: String` ('round-<uuid>', made by the server), `childId` (indexed, refs ChildProfile), `activityId` (enum of `ACTIVITIES` ids), `startedAt: Date`, `completedAt: Date | null`, `status` ('in_progress' | 'completed'), `isSample`, `currentIndex` (≥ 0), `paused`, `questions: [Question]` (at least one).
@@ -222,7 +223,7 @@ All functions are async and return plain JSON-safe objects. They throw `HttpErro
   - 403 when it's one of their children but the session is locked and that child isn't `activeChildId`. So a child playing on a locked device can only reach their own games and rounds.
   - When unlocked, any of the grown-up's children.
 - **Sharing.** Several grown-ups can hold the same child id in `childIds`, and they all see that child's results. There's no API yet for inviting another grown-up or setting access levels; that's the follow-up.
-- **Lockout.** Five wrong passwords for one username (sign-in) or one session (unlock) within 15 minutes give 429 until the window passes. This is in memory and resets on restart.
+- **Lockout.** Five wrong passwords for one username (sign-in) or one session (unlock) within 15 minutes give 429 until the window passes. Counts are stored in MongoDB (`loginFailures`), so they survive a restart.
 - **CSRF.** Every `/api` write must be `Content-Type: application/json` (415 otherwise). Browsers can't send that cross-site without a CORS preflight, and CORS only allows `CLIENT_ORIGIN`.
 
 ## HTTP API (server/app.js)

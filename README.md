@@ -78,6 +78,7 @@ Mongoose schemas are in `server/models/`. Collections:
 - `childProfiles`: a child's name plus their reading settings. Grown-ups create these in the app.
 - `adults`: parent/teacher accounts and which children they can see. Passwords are stored only as scrypt hashes.
 - `sessions`: signed-in browsers, including which child is playing on each one. Only a hash of each cookie token is stored, and MongoDB deletes expired sessions automatically.
+- `loginFailures`: recent wrong-password counts per username (and per session for unlocking), so the five-tries lockout survives an API restart.
 - `words`: the word list (word, hint, picture). New rounds draw from it.
 - `images`: the pictures, stored as bytes (SVG, PNG, JPEG, or WebP; up to 1 MB each) and served at `/api/images/<id>`
 - `rounds`: every round played, including each answer chosen. The server creates rounds and applies each game action.
