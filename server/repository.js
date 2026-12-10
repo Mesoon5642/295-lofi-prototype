@@ -18,6 +18,7 @@ import {
   startRound,
   testSessionReducer,
 } from '../src/game/index.js'
+import { withTransaction } from './db.js'
 import { withLock } from './locks.js'
 import { Adult, ChildProfile, Image, Round, TestSession, Word } from './models/index.js'
 import { HttpError } from './routes/errors.js'
@@ -92,7 +93,13 @@ export async function createChild(adultId, name) {
 }
 
 // One attempt: the child, or null when the grown-up's child list changed under it.
-async function tryCreateChild(adultId, name) {
+// Saving the profile and linking it run in one transaction, so a failure in either
+// leaves neither: no child without a grown-up, and no link to a missing child.
+function tryCreateChild(adultId, name) {
+  return withTransaction(() => createAndLinkChild(adultId, name))
+}
+
+async function createAndLinkChild(adultId, name) {
   const adult = await Adult.findById(adultId)
   if (!adult) throw new HttpError(404, 'No grown-up with that id')
   const clash = await ChildProfile.findOne({ _id: { $in: adult.childIds }, name })

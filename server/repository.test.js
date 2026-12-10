@@ -414,6 +414,27 @@ describe('createChild', () => {
     expect(childIds).toHaveLength(4)
     expect(await ChildProfile.countDocuments({ _id: { $in: childIds } })).toBe(4)
   })
+
+  it('saves neither the profile nor the link when either write fails', async () => {
+    const adult = await adminId()
+    const before = (await Adult.findById(adult)).childIds
+    const save = vi.spyOn(ChildProfile.prototype, 'save').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(createChild(adult, 'Sam')).rejects.toThrow('disk full')
+    } finally {
+      save.mockRestore()
+    }
+    expect((await Adult.findById(adult)).childIds).toEqual(before)
+
+    const link = vi.spyOn(Adult, 'updateOne').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(createChild(adult, 'Sam')).rejects.toThrow('disk full')
+    } finally {
+      link.mockRestore()
+    }
+    expect((await Adult.findById(adult)).childIds).toEqual(before)
+    expect(await ChildProfile.countDocuments({ name: 'Sam' })).toBe(0)
+  })
 })
 
 describe('resetDemoData', () => {
