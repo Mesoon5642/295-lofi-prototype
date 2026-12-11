@@ -5,7 +5,8 @@
 // password was entered within ELEVATED_MS (signing in counts) and it hasn't been locked.
 
 import { createHash, randomBytes } from 'node:crypto'
-import { Adult, ChildProfile, Session } from '../models/index.js'
+import { withTransaction } from '../db.js'
+import { Adult, ChildProfile, LoginFailure, Session } from '../models/index.js'
 import { verifyPassword } from './passwords.js'
 
 export const SESSION_COOKIE = 'rg_session'
@@ -13,25 +14,43 @@ export const SESSION_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 export const ELEVATED_MS = 10 * 60 * 1000 // 10 minutes
 
 // Too many wrong passwords for one key (username, or session for unlock) in the
-// window means a short lockout. Kept in memory, so it resets when the server restarts.
+// window means a short lockout. Counts are stored in MongoDB (loginFailures), so a
+// lockout outlasts an API restart and applies across API processes.
 const MAX_FAILURES = 5
 const FAILURE_WINDOW_MS = 15 * 60 * 1000
-const failures = new Map()
 
-export function isLockedOut(key, now = Date.now()) {
-  const entry = failures.get(key)
-  if (!entry || now - entry.first > FAILURE_WINDOW_MS) return false
+export async function isLockedOut(key, now = Date.now()) {
+  const entry = await LoginFailure.findById(key).lean()
+  if (!entry || now - entry.first.getTime() > FAILURE_WINDOW_MS) return false
   return entry.count >= MAX_FAILURES
 }
 
-function recordFailure(key, now = Date.now()) {
-  const entry = failures.get(key)
-  if (!entry || now - entry.first > FAILURE_WINDOW_MS) failures.set(key, { first: now, count: 1 })
-  else entry.count += 1
+// One atomic update, so simultaneous wrong guesses are all counted: adds one to the
+// count in the current window, or starts a new window at 1. `expiresAt` (the end of
+// the window) lets MongoDB's TTL monitor delete the record once it no longer matters.
+async function recordFailure(key, now = Date.now()) {
+  const inWindow = { $gte: ['$first', new Date(now - FAILURE_WINDOW_MS)] }
+  await LoginFailure.updateOne(
+    { _id: key },
+    [
+      {
+        $set: {
+          count: { $cond: [inWindow, { $add: ['$count', 1] }, 1] },
+          first: { $cond: [inWindow, '$first', new Date(now)] },
+        },
+      },
+      { $set: { expiresAt: { $add: ['$first', FAILURE_WINDOW_MS] } } },
+    ],
+    { upsert: true, updatePipeline: true },
+  )
 }
 
-export function clearFailures() {
-  failures.clear()
+function clearFailure(key) {
+  return LoginFailure.deleteOne({ _id: key })
+}
+
+export async function clearFailures() {
+  await LoginFailure.deleteMany({})
 }
 
 function hashToken(token) {
@@ -61,28 +80,40 @@ export class AuthError extends Error {
 
 // Checks the username and password and starts a session, already unlocked (the
 // password was just entered) so the grown-up can pick a child or open their view.
-// Resolves with { token, expiresAt, view }; rejects with AuthError (401 wrong,
-// 429 locked out).
-export async function signIn(username, password) {
+// `previousToken` is the device's current session cookie, if any: it is ended in the
+// same transaction that starts the new session, so the device never holds two live
+// sessions, and a failure keeps the old session. Resolves with { token, expiresAt,
+// view }; rejects with AuthError (401 wrong, 429 locked out).
+export async function signIn(username, password, { previousToken } = {}) {
   if (typeof username !== 'string' || typeof password !== 'string') {
     throw new AuthError(401, 'That username or password is not right.')
   }
   const key = `user:${username.trim()}`
-  if (isLockedOut(key)) throw new AuthError(429, 'Too many tries. Please wait a few minutes.')
+  if (await isLockedOut(key)) throw new AuthError(429, 'Too many tries. Please wait a few minutes.')
   const adult = await Adult.findOne({ username: username.trim() })
   if (!adult || !(await verifyPassword(password, adult))) {
-    recordFailure(key)
+    await recordFailure(key)
     throw new AuthError(401, 'That username or password is not right.')
   }
-  failures.delete(key)
+  await clearFailure(key)
 
   const token = randomBytes(32).toString('base64url')
   const expiresAt = new Date(Date.now() + SESSION_MS)
-  const session = await Session.create({
-    _id: hashToken(token),
-    adultId: adult._id,
-    expiresAt,
-    elevatedUntil: new Date(Date.now() + ELEVATED_MS),
+  const session = await withTransaction(async () => {
+    // Old session first: even without transaction support, a failure in between
+    // leaves the device signed out rather than with two valid sessions.
+    if (typeof previousToken === 'string' && previousToken !== '') {
+      await Session.deleteOne({ _id: hashToken(previousToken) })
+    }
+    const [created] = await Session.create([
+      {
+        _id: hashToken(token),
+        adultId: adult._id,
+        expiresAt,
+        elevatedUntil: new Date(Date.now() + ELEVATED_MS),
+      },
+    ])
+    return created
   })
   return { token, expiresAt, view: await describe(session, adult) }
 }
@@ -128,12 +159,12 @@ export async function selectChild(auth, childId) {
 // Re-checks the signed-in grown-up's password and unlocks grown-up actions.
 export async function unlock(auth, password) {
   const key = `session:${auth.session.id}`
-  if (isLockedOut(key)) throw new AuthError(429, 'Too many tries. Please wait a few minutes.')
+  if (await isLockedOut(key)) throw new AuthError(429, 'Too many tries. Please wait a few minutes.')
   if (!(await verifyPassword(password, auth.adult))) {
-    recordFailure(key)
+    await recordFailure(key)
     throw new AuthError(401, 'That password is not right.')
   }
-  failures.delete(key)
+  await clearFailure(key)
   auth.session.elevatedUntil = new Date(Date.now() + ELEVATED_MS)
   await auth.session.save()
   return describe(auth.session, auth.adult)

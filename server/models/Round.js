@@ -53,4 +53,12 @@ const roundSchema = new Schema(
   { toJSON },
 )
 
+// At most one unfinished round per child per game, enforced by MongoDB itself, so two
+// API processes starting the same game at once can't both create one (the in-process
+// lock in createRound only covers requests within one process).
+roundSchema.index(
+  { childId: 1, activityId: 1 },
+  { unique: true, partialFilterExpression: { status: 'in_progress' }, name: 'one_in_progress_per_game' },
+)
+
 export const Round = mongoose.model('Round', roundSchema, 'rounds')

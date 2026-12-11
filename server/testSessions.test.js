@@ -64,7 +64,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-  clearFailures()
+  await clearFailures()
   await reseed()
 })
 

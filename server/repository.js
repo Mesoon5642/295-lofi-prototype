@@ -18,6 +18,7 @@ import {
   startRound,
   testSessionReducer,
 } from '../src/game/index.js'
+import { withTransaction } from './db.js'
 import { withLock } from './locks.js'
 import { Adult, ChildProfile, Image, Round, TestSession, Word } from './models/index.js'
 import { HttpError } from './routes/errors.js'
@@ -26,6 +27,11 @@ import { SEED_ROUNDS } from './seed/seedData.js'
 // JSON round trip turns Dates into ISO strings, matching the client's round shape.
 function plain(doc) {
   return doc == null ? null : JSON.parse(JSON.stringify(doc))
+}
+
+// MongoDB's error for a write that breaks a unique index.
+function isDuplicateKey(error) {
+  return error?.code === 11000
 }
 
 function isPlainObject(value) {
@@ -71,20 +77,48 @@ export async function listChildren(childIds) {
   }))
 }
 
+const CREATE_CHILD_ATTEMPTS = 5
+
 // Creates a child profile with default settings and links it to the grown-up who made
 // it. Names are trimmed; a grown-up can't have two children with the same name
 // (ignoring case), since the name is how they tell them apart.
+//
+// The name check and the link are one atomic step on the grown-up's document: the new
+// id is only added if their child list is exactly what the check saw. If another
+// request changed it in between (e.g. two "Add child" taps at once), the check runs
+// again on the fresh list, so two requests can't both add the same name.
 export async function createChild(adultId, name) {
   if (typeof name !== 'string' || name.trim() === '') throw new HttpError(400, 'Please enter a name')
   const trimmed = name.trim()
+  for (let attempt = 0; attempt < CREATE_CHILD_ATTEMPTS; attempt += 1) {
+    const created = await tryCreateChild(adultId, trimmed)
+    if (created) return created
+  }
+  throw new HttpError(409, 'Your children were being changed at the same time. Please try again.')
+}
+
+// One attempt: the child, or null when the grown-up's child list changed under it.
+// Saving the profile and linking it run in one transaction, so a failure in either
+// leaves neither: no child without a grown-up, and no link to a missing child.
+function tryCreateChild(adultId, name) {
+  return withTransaction(() => createAndLinkChild(adultId, name))
+}
+
+async function createAndLinkChild(adultId, name) {
   const adult = await Adult.findById(adultId)
   if (!adult) throw new HttpError(404, 'No grown-up with that id')
-  const clash = await ChildProfile.findOne({ _id: { $in: adult.childIds }, name: trimmed })
+  const clash = await ChildProfile.findOne({ _id: { $in: adult.childIds }, name })
     .collation({ locale: 'en', strength: 2 })
   if (clash) throw new HttpError(409, `There is already a child called ${clash.name}`)
 
-  const child = await ChildProfile.create({ _id: `child-${randomUUID()}`, name: trimmed })
-  await Adult.updateOne({ _id: adult._id }, { $addToSet: { childIds: child.id } })
+  const child = new ChildProfile({ _id: `child-${randomUUID()}`, name })
+  await child.validate()
+  const linked = await Adult.updateOne(
+    { _id: adult._id, childIds: adult.childIds },
+    { $push: { childIds: child.id } },
+  )
+  if (linked.modifiedCount === 0) return null
+  await child.save()
   return { id: child.id, name: child.name, settings: { ...DEFAULT_SETTINGS, ...plain(child.settings) } }
 }
 
@@ -168,6 +202,10 @@ export async function getGames(childId) {
 // one (so a double tap can't start two). Questions come from the word list. A Tricky
 // Words round uses the child's tricky words as targets; with none, it falls back to
 // a regular Match the Word round. Resolves with { round, created }.
+//
+// The lock stops two requests in this process from racing; a unique index on rounds
+// (one in-progress round per child per game) stops requests in different API
+// processes. If another process wins, its round is returned instead.
 export async function createRound(childId, activityId, { rng = Math.random, now = new Date() } = {}) {
   if (!ACTIVITIES.some((activity) => activity.id === activityId)) {
     throw new HttpError(400, 'Unknown activity')
@@ -197,7 +235,14 @@ export async function createRound(childId, activityId, { rng = Math.random, now 
       targets: trickyWords.length > 0 ? trickyWords : undefined,
     })
     const { id, ...fields } = round
-    return { round: plain(await Round.create({ ...fields, _id: id })), created: true }
+    try {
+      return { round: plain(await Round.create({ ...fields, _id: id })), created: true }
+    } catch (error) {
+      if (!isDuplicateKey(error)) throw error
+      const [winner] = await getRounds({ childId, activityId: activity.id, status: 'in_progress' })
+      if (!winner) throw error
+      return { round: winner, created: false }
+    }
   })
 }
 
@@ -251,13 +296,16 @@ export async function applyRoundAction(roundId, input, { now = new Date() } = {}
 
 // Removes the rounds of the given children (every child when `childIds` is omitted) and
 // restores their sample rounds. Profiles, accounts, words, images, and settings are kept.
+// One transaction: if restoring the samples fails, the old rounds are kept.
 export async function resetDemoData(childIds) {
   const scope = childIds === undefined ? {} : { childId: { $in: childIds } }
-  await Round.deleteMany(scope)
   const samples = SEED_ROUNDS.filter((round) => childIds === undefined || childIds.includes(round.childId))
-  if (samples.length > 0) {
-    await Round.insertMany(samples.map(({ id, ...round }) => ({ ...round, _id: id })))
-  }
+  await withTransaction(async () => {
+    await Round.deleteMany(scope)
+    if (samples.length > 0) {
+      await Round.insertMany(samples.map(({ id, ...round }) => ({ ...round, _id: id })))
+    }
+  })
 }
 
 // Usability test sessions (see src/game/testSession.js). Every function takes the
@@ -265,20 +313,22 @@ export async function resetDemoData(childIds) {
 
 const ACTIVE_SESSION_TAKEN = 'A usability test session is already running. End it first.'
 
-function isDuplicateKey(error) {
-  return error?.code === 11000
-}
-
 // Starting a session and New Tester Reset both give the next tester a clean start: the
 // grown-up's children's rounds go back to the sample rounds, and the session child's
 // reading settings go back to the defaults (so one tester's bigger text doesn't carry over).
-async function resetForTester(childIds, childId) {
-  await resetDemoData(childIds)
-  await saveSettings(childId, DEFAULT_SETTINGS)
+// Both happen in one transaction, so the next tester never starts with reset rounds but
+// the last tester's settings (or the other way round).
+function resetForTester(childIds, childId) {
+  return withTransaction(async () => {
+    await resetDemoData(childIds)
+    await saveSettings(childId, DEFAULT_SETTINGS)
+  })
 }
 
 // Starts a session for the grown-up: { testerLabel, childId, taskIds }. Required tasks
-// are always included. Resets demo data first. 409 when one is already active.
+// are always included. Resets demo data first, in the same transaction as saving the
+// session, so a failed start leaves the child's progress alone. 409 when one is
+// already active.
 export async function startTestSession(adultId, input, { childIds, now = new Date() } = {}) {
   const { testerLabel, childId, taskIds = [] } = isPlainObject(input) ? input : {}
   if (typeof testerLabel !== 'string' || testerLabel.trim() === '' || testerLabel.trim().length > 60) {
@@ -290,19 +340,24 @@ export async function startTestSession(adultId, input, { childIds, now = new Dat
   }
 
   return withLock(`test-start:${adultId}`, async () => {
-    if (await TestSession.exists({ adultId, status: 'active' })) throw new HttpError(409, ACTIVE_SESSION_TAKEN)
-    await resetForTester(childIds, childId)
-    const session = createTestSession({
-      id: `test-${randomUUID()}`,
-      testerLabel: testerLabel.trim(),
-      adultId,
-      childId,
-      taskIds,
-      now: now.toISOString(),
-    })
-    const { id, ...fields } = session
     try {
-      return plain(await TestSession.create({ ...fields, _id: id }))
+      return await withTransaction(async () => {
+        if (await TestSession.exists({ adultId, status: 'active' })) {
+          throw new HttpError(409, ACTIVE_SESSION_TAKEN)
+        }
+        await resetForTester(childIds, childId)
+        const session = createTestSession({
+          id: `test-${randomUUID()}`,
+          testerLabel: testerLabel.trim(),
+          adultId,
+          childId,
+          taskIds,
+          now: now.toISOString(),
+        })
+        const { id, ...fields } = session
+        const [created] = await TestSession.create([{ ...fields, _id: id }])
+        return plain(created)
+      })
     } catch (error) {
       if (isDuplicateKey(error)) throw new HttpError(409, ACTIVE_SESSION_TAKEN)
       throw error
@@ -424,10 +479,14 @@ export async function endTestSession(adultId, id, { now = new Date() } = {}) {
 }
 
 // Ends the session, gives the next tester a clean start (see resetForTester), and
-// resolves with { session, nextLabel }, or null if there is no such session.
+// resolves with { session, nextLabel }, or null if there is no such session. Ending and
+// resetting are one transaction: if any part fails, the session is still running and
+// nothing was reset, so the facilitator can simply try again.
 export async function newTesterReset(adultId, id, { childIds, now = new Date() } = {}) {
-  const session = await endTestSession(adultId, id, { now })
-  if (!session) return null
-  await resetForTester(childIds, session.childId)
-  return { session, nextLabel: nextTesterLabel(session.testerLabel) }
+  return withTransaction(async () => {
+    const session = await endTestSession(adultId, id, { now })
+    if (!session) return null
+    await resetForTester(childIds, session.childId)
+    return { session, nextLabel: nextTesterLabel(session.testerLabel) }
+  })
 }

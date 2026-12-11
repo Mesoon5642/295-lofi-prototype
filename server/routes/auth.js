@@ -4,7 +4,6 @@ import {
   SESSION_COOKIE,
   SESSION_MS,
   describeSession,
-  findSession,
   lock,
   selectChild,
   signIn,
@@ -26,11 +25,11 @@ function cookieOptions() {
 }
 
 // Body: { username, password }. Sets the session cookie; responds with the session.
-// Signing in again on the same device replaces its old session.
+// Signing in again on the same device replaces its old session (in one transaction).
 authRouter.post('/sign-in', async (req, res) => {
-  const { token, view } = await signIn(req.body?.username, req.body?.password)
-  const previous = await findSession(req.cookies?.[SESSION_COOKIE])
-  if (previous) await signOut(previous)
+  const { token, view } = await signIn(req.body?.username, req.body?.password, {
+    previousToken: req.cookies?.[SESSION_COOKIE],
+  })
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_MS })
   res.json(view)
 })

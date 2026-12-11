@@ -1,6 +1,6 @@
 // @vitest-environment node
 import mongoose from 'mongoose'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MATCH_THE_WORD, PRACTICE_TRICKY_WORDS } from '../src/content/activities.js'
 import { DEFAULT_SETTINGS } from '../src/content/settings.js'
 import { REQUIRED_TASK_IDS } from '../src/content/testTasks.js'
@@ -11,16 +11,18 @@ import {
   clearFailures,
   findSession,
   isElevated,
+  isLockedOut,
   lock,
   signIn,
   signOut,
   unlock,
 } from './auth/sessions.js'
 import { connectDatabase, disconnectDatabase } from './db.js'
-import { Adult, ChildProfile, Image, Round, Session, TestSession, Word } from './models/index.js'
+import { Adult, ChildProfile, Image, LoginFailure, Round, Session, TestSession, Word } from './models/index.js'
 import {
   applyRoundAction,
   applyTestSessionAction,
+  createChild,
   createRound,
   endTestSession,
   getActiveTestSession,
@@ -75,7 +77,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-  clearFailures()
+  await clearFailures()
   await reseed()
 })
 
@@ -184,7 +186,16 @@ describe('seeding', () => {
   it('uses the expected collection names', async () => {
     await signIn('admin', 'admin')
     const names = (await mongoose.connection.db.listCollections().toArray()).map((c) => c.name)
-    expect(names.sort()).toEqual(['adults', 'childProfiles', 'images', 'rounds', 'sessions', 'testSessions', 'words'])
+    expect(names.sort()).toEqual([
+      'adults',
+      'childProfiles',
+      'images',
+      'loginFailures',
+      'rounds',
+      'sessions',
+      'testSessions',
+      'words',
+    ])
   })
 })
 
@@ -218,6 +229,33 @@ describe('schemas', () => {
 })
 
 describe('createRound', () => {
+  it('lets the database hold only one in-progress round per child per game', async () => {
+    const { round } = await start()
+    await Round.init()
+    const { id, ...fields } = round
+    await expect(Round.create({ ...fields, _id: `${id}-copy` })).rejects.toMatchObject({ code: 11000 })
+    // Finished rounds and other games are not limited.
+    await expect(
+      Round.create({ ...fields, _id: `${id}-tricky`, activityId: PRACTICE_TRICKY_WORDS.id }),
+    ).resolves.toBeTruthy()
+    await Round.updateOne({ _id: id }, { status: 'completed', completedAt: NOW })
+    await expect(Round.create({ ...fields, _id: `${id}-next` })).resolves.toBeTruthy()
+  })
+
+  it('returns the round another API process just started instead of a second one', async () => {
+    const { round: other } = await start()
+    // This process's check runs before the other process's round is visible to it.
+    const find = vi.spyOn(Round, 'find').mockReturnValueOnce(Promise.resolve([]))
+    let result
+    try {
+      result = await start(MATCH_THE_WORD.id, 2)
+    } finally {
+      find.mockRestore()
+    }
+    expect(result).toEqual({ round: other, created: false })
+    expect(await getRounds({ childId: CHILD_ID, status: 'in_progress' })).toEqual([other])
+  })
+
   it('builds a fresh Match the Word round from the database word list', async () => {
     const { round, created } = await start()
     expect(created).toBe(true)
@@ -386,6 +424,56 @@ describe('settings', () => {
   })
 })
 
+describe('createChild', () => {
+  async function adminId() {
+    return (await Adult.findOne({ username: 'admin' }))._id
+  }
+
+  it('lets only one of several simultaneous requests add the same name', async () => {
+    const adult = await adminId()
+    const results = await Promise.allSettled(
+      ['Sam', 'sam', ' SAM ', 'Sam'].map((name) => createChild(adult, name)),
+    )
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    for (const r of results.filter((r) => r.status === 'rejected')) {
+      expect(r.reason).toMatchObject({ status: 409 })
+    }
+    const { childIds } = await Adult.findById(adult)
+    const names = (await ChildProfile.find({ _id: { $in: childIds } })).map((c) => c.name.toLowerCase())
+    expect(names.filter((n) => n === 'sam')).toHaveLength(1)
+    expect(await ChildProfile.countDocuments({ name: /^sam$/i })).toBe(1)
+  })
+
+  it('still adds different names requested at the same time', async () => {
+    const adult = await adminId()
+    await Promise.all(['Ben', 'Cara', 'Dev'].map((name) => createChild(adult, name)))
+    const { childIds } = await Adult.findById(adult)
+    expect(childIds).toHaveLength(4)
+    expect(await ChildProfile.countDocuments({ _id: { $in: childIds } })).toBe(4)
+  })
+
+  it('saves neither the profile nor the link when either write fails', async () => {
+    const adult = await adminId()
+    const before = (await Adult.findById(adult)).childIds
+    const save = vi.spyOn(ChildProfile.prototype, 'save').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(createChild(adult, 'Sam')).rejects.toThrow('disk full')
+    } finally {
+      save.mockRestore()
+    }
+    expect((await Adult.findById(adult)).childIds).toEqual(before)
+
+    const link = vi.spyOn(Adult, 'updateOne').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(createChild(adult, 'Sam')).rejects.toThrow('disk full')
+    } finally {
+      link.mockRestore()
+    }
+    expect((await Adult.findById(adult)).childIds).toEqual(before)
+    expect(await ChildProfile.countDocuments({ name: 'Sam' })).toBe(0)
+  })
+})
+
 describe('resetDemoData', () => {
   it('removes real rounds, restores seed rounds exactly, and keeps settings and words', async () => {
     await saveSettings(CHILD_ID, { textSize: 'large' })
@@ -394,6 +482,19 @@ describe('resetDemoData', () => {
     expect(await getRounds()).toEqual([...SEED_ROUNDS].reverse())
     expect((await getChild(CHILD_ID)).settings.textSize).toBe('large')
     expect(await listWords()).toHaveLength(SEED_WORDS.length)
+  })
+
+  it('keeps the child’s progress when restoring the sample rounds fails', async () => {
+    const { round } = await start()
+    const before = await getRounds()
+    const insert = vi.spyOn(Round, 'insertMany').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(resetDemoData()).rejects.toThrow('disk full')
+    } finally {
+      insert.mockRestore()
+    }
+    expect(await getRounds()).toEqual(before)
+    expect(await getRound(round.id)).toEqual(round)
   })
 })
 
@@ -442,6 +543,46 @@ describe('sessions', () => {
     await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
   })
 
+  it('keeps lockouts in the database, so they outlast an API restart', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
+    }
+    const stored = await LoginFailure.findById('user:admin').lean()
+    expect(stored).toMatchObject({ count: 5 })
+    // A fresh process has no memory of its own; only the stored record remains.
+    await LoginFailure.deleteMany({})
+    await LoginFailure.create(stored)
+    await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('has MongoDB delete failure records once their window ends', async () => {
+    const before = Date.now()
+    await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
+    const { first, expiresAt } = await LoginFailure.findById('user:admin').lean()
+    expect(first.getTime()).toBeGreaterThanOrEqual(before)
+    expect(expiresAt.getTime() - first.getTime()).toBe(15 * 60 * 1000)
+    await LoginFailure.init()
+    const indexes = await LoginFailure.collection.indexes()
+    expect(indexes).toContainEqual(expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }))
+  })
+
+  it('counts every one of several simultaneous wrong passwords', async () => {
+    await Promise.allSettled(Array.from({ length: 5 }, () => signIn('admin', 'nope')))
+    expect((await LoginFailure.findById('user:admin').lean()).count).toBe(5)
+    await expect(signIn('admin', 'admin')).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('starts a new count once the lockout window has passed, and clears it on success', async () => {
+    const first = new Date(Date.now() - 16 * 60 * 1000)
+    const expiresAt = new Date(first.getTime() + 15 * 60 * 1000)
+    await LoginFailure.create({ _id: 'user:admin', first, count: 5, expiresAt })
+    expect(await isLockedOut('user:admin')).toBe(false)
+    await expect(signIn('admin', 'nope')).rejects.toMatchObject({ status: 401 })
+    expect((await LoginFailure.findById('user:admin').lean()).count).toBe(1)
+    await signIn('admin', 'admin')
+    expect(await LoginFailure.findById('user:admin')).toBeNull()
+  })
+
   it('finds nothing for unknown, expired, or signed-out tokens', async () => {
     expect(await findSession('nope')).toBeNull()
     expect(await findSession(undefined)).toBeNull()
@@ -452,6 +593,26 @@ describe('sessions', () => {
     const second = await signIn('admin', 'admin')
     await signOut(await findSession(second.token))
     expect(await findSession(second.token)).toBeNull()
+  })
+
+  it('signing in again on a device replaces its previous session', async () => {
+    const first = await signIn('admin', 'admin')
+    const second = await signIn('admin', 'admin', { previousToken: first.token })
+    expect(await findSession(first.token)).toBeNull()
+    expect(await findSession(second.token)).not.toBeNull()
+    expect(await Session.countDocuments()).toBe(1)
+  })
+
+  it('keeps the previous session when the new one cannot be saved', async () => {
+    const first = await signIn('admin', 'admin')
+    const create = vi.spyOn(Session, 'create').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(signIn('admin', 'admin', { previousToken: first.token })).rejects.toThrow('disk full')
+    } finally {
+      create.mockRestore()
+    }
+    expect(await findSession(first.token)).not.toBeNull()
+    expect(await Session.countDocuments()).toBe(1)
   })
 
   it('starts unlocked, and re-unlocks with the password for a limited time', async () => {
@@ -537,6 +698,22 @@ describe('test sessions', () => {
     await begin()
     expect(await getRounds()).toEqual([...SEED_ROUNDS].reverse())
     expect((await getChild(CHILD_ID)).settings).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('startTestSession leaves rounds and settings alone when saving the session fails', async () => {
+    await saveSettings(CHILD_ID, { textSize: 'large' })
+    const { round } = await start()
+    const rounds = await getRounds()
+    const create = vi.spyOn(TestSession, 'create').mockRejectedValueOnce(new Error('disk full'))
+    try {
+      await expect(begin()).rejects.toThrow('disk full')
+    } finally {
+      create.mockRestore()
+    }
+    expect(await getRounds()).toEqual(rounds)
+    expect(await getRound(round.id)).toEqual(round)
+    expect((await getChild(CHILD_ID)).settings.textSize).toBe('large')
+    expect(await TestSession.countDocuments()).toBe(0)
   })
 
   it('getTestSession and getActiveTestSession only reach the grown-up’s own sessions', async () => {
@@ -681,6 +858,27 @@ describe('test sessions', () => {
     })
     expect(await getRounds()).toEqual([...SEED_ROUNDS].reverse())
     expect((await getChild(CHILD_ID)).settings).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('newTesterReset changes nothing when resetting the settings fails', async () => {
+    const session = await begin()
+    await saveSettings(CHILD_ID, { textSize: 'large' })
+    const { round } = await start()
+    const rounds = await getRounds()
+    const settings = vi
+      .spyOn(ChildProfile, 'findByIdAndUpdate')
+      .mockImplementationOnce(() => Promise.reject(new Error('disk full')))
+    try {
+      await expect(
+        newTesterReset(ADULT, session.id, { childIds: [CHILD_ID], now: at(30) }),
+      ).rejects.toThrow('disk full')
+    } finally {
+      settings.mockRestore()
+    }
+    expect(await getRounds()).toEqual(rounds)
+    expect(await getRound(round.id)).toEqual(round)
+    expect((await getChild(CHILD_ID)).settings.textSize).toBe('large')
+    expect((await getTestSession(ADULT, session.id)).status).toBe('active')
   })
 
   it('newTesterReset returns null for an unknown session, and resets nothing', async () => {
