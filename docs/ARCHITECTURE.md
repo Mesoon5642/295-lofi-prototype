@@ -36,7 +36,7 @@ src/                         React app
     random.js                createRng(seed)
     questions.js             generateQuestions(items, { rng, count, targets })
     round.js                 createRound, startRound, roundReducer, selectors
-    summary.js               summarizeRound, needsPractice, recentPracticeWords
+    summary.js               summarizeRound, needsPractice, recentPracticeWords, wordHistory
     testSession.js           createTestSession, testSessionReducer, selectors, deriveSignals
   components/                presentational React pieces
   screens/                   one file per screen
@@ -160,6 +160,7 @@ A session is the facilitator's record of one tester working through the task set
 - `needsPractice(question) => boolean`: attempts > 1
 - `summarizeRound(round) => { roundId, isSample, startedAt, completedAt, totalWords, words: [{ word, attempts, selections, hintUsed, audioUsed, explanation, needsPractice }], practiceWords: string[], hintCount, audioCount }`
 - `recentPracticeWords(rounds, { limit = 5 } = {}) => Array<{ word, roundsNeedingPractice }>`: across the given completed rounds (newest first, up to `limit` rounds), the words flagged for practice, sorted by count descending, then alphabetically.
+- `wordHistory(rounds, { limit = 4 } = {}) => { rounds: [{ id, date }], words: [{ word, results, trickyCount }] }`: a word-by-round grid for grown-ups. `rounds` come in newest first; in-progress ones are skipped, the `limit` newest completed ones are kept, and they are returned oldest to newest with `date` = completedAt ?? startedAt. Each word in any of those rounds gets `results[i]` for `rounds[i]`: `'first'` (one try), `'more'` (`needsPractice`; a word asked twice in a round is `'more'` if either took more than one try), or `null` (not in that round). `trickyCount` is how many rounds it was `'more'` in. Words are sorted by `trickyCount` descending, then alphabetically. Empty input gives `{ rounds: [], words: [] }`.
 
 ## MongoDB schemas (server/models/)
 
@@ -186,7 +187,7 @@ Seed data is written on first start, when there are no child profiles:
 All functions are async and return plain JSON-safe objects. They throw `HttpError` (400/409) for bad input, and Mongoose ValidationError when a result would break a schema.
 
 - `getChild(childId) => { id, name, settings } | null`. Missing settings keys get defaults.
-- `listChildren(childIds) => [{ id, name, completedRounds, lastPlayedAt }]`, sorted by name (case-insensitive). The counts come from one aggregation over completed rounds.
+- `listChildren(childIds) => [{ id, name, completedRounds, lastPlayedAt, practiceWords }]`, sorted by name (case-insensitive). `practiceWords: string[]` is the top 3 of `recentPracticeWords` over the child's 5 newest completed rounds (newest by completedAt), in its order (count descending, then alphabetically); `[]` with no completed rounds. Unlike `getTrickyWords` it is not filtered by the word list, since it is history for grown-ups. Everything comes from one aggregation over completed rounds (`$group` with `$topN` for the 5 newest, so MongoDB 5.2+).
 - `createChild(adultId, name) => { id, name, settings }`: trims the name and links the new child to that grown-up (`$addToSet` on `childIds`). It throws 400 when the name is blank and 409 when the grown-up already has a child with that name (ignoring case).
 - `saveSettings(childId, partial) => settings | null`. Only known keys with allowed values are saved; anything else is ignored.
 - `listWords() => [{ word, hint, pictureId }]`, alphabetical. `getImage(id) => { contentType, data } | null`.
@@ -241,7 +242,7 @@ Access: **public**, **session** (signed in), or **unlocked** (signed in + passwo
 | POST | `/api/auth/lock` | session | | session view (`elevated: false`) |
 | POST | `/api/auth/sign-out` | session | | `{ ok: true }`; clears the cookie |
 | POST | `/api/auth/active-child` | unlocked | `{ childId }` | session view (`activeChildId` set, `elevated: false`) |
-| GET | `/api/children` | unlocked | | `[{ id, name, completedRounds, lastPlayedAt }]` |
+| GET | `/api/children` | unlocked | | `[{ id, name, completedRounds, lastPlayedAt, practiceWords }]` (`practiceWords`: up to 3 words from the 5 newest completed rounds) |
 | POST | `/api/children` | unlocked | `{ name }` | 201 `{ id, name, settings }` |
 | GET | `/api/children/:childId` | session | | `{ id, name, settings }` |
 | PATCH | `/api/children/:childId/settings` | unlocked | partial settings | full settings |

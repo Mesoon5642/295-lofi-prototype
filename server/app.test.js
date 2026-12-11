@@ -247,7 +247,13 @@ describe('children and who is playing', () => {
   it('lists the grown-up’s children with a summary of their results', async () => {
     const browser = await signedIn()
     expect((await browser.call('/api/children')).data).toEqual([
-      { id: CHILD, name: 'Alex', completedRounds: 3, lastPlayedAt: SEED_ROUNDS[2].completedAt },
+      {
+        id: CHILD,
+        name: 'Alex',
+        completedRounds: 3,
+        lastPlayedAt: SEED_ROUNDS[2].completedAt,
+        practiceWords: ['hat', 'cat', 'dog'],
+      },
     ])
     const locked = await signedIn({ locked: true })
     expect((await locked.call('/api/children')).status).toBe(403)
@@ -270,6 +276,7 @@ describe('children and who is playing', () => {
       name: 'Sam',
       completedRounds: 0,
       lastPlayedAt: null,
+      practiceWords: [],
     })
   })
 

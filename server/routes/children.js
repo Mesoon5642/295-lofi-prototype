@@ -14,7 +14,7 @@ import { badRequest, notFound } from './errors.js'
 export const childrenRouter = Router()
 
 // Grown-ups only: the signed-in grown-up's children with a summary of their results,
-// [{ id, name, completedRounds, lastPlayedAt }].
+// [{ id, name, completedRounds, lastPlayedAt, practiceWords }].
 childrenRouter.get('/', requireSession, requireElevated, async (req, res) => {
   res.json(await listChildren(req.auth.adult.childIds))
 })

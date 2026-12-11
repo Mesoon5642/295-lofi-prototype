@@ -7,8 +7,8 @@ import { ApiError, createQueue, request } from './http.js'
 const path = (strings, ...values) =>
   strings.reduce((out, s, i) => out + s + (i < values.length ? encodeURIComponent(values[i]) : ''), '')
 
-// Grown-ups only: [{ id, name, completedRounds, lastPlayedAt }] for every child the
-// signed-in grown-up can see.
+// Grown-ups only: [{ id, name, completedRounds, lastPlayedAt, practiceWords }] for every
+// child the signed-in grown-up can see.
 export function listChildren() {
   return request('/api/children')
 }
