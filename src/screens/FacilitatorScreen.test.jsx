@@ -60,7 +60,6 @@ function renderConsole({ testSession, now = T0, pastSessions = [] } = {}) {
       onEnd={record('end')}
       onNewTester={record('newTester')}
       onOpenSession={record('open')}
-      onBack={record('back')}
       copyText={record('copy')}
       download={record('download')}
     />,

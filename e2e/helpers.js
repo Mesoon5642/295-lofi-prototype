@@ -170,12 +170,22 @@ export async function openParentView(page) {
   await expect(dialog).toBeVisible()
   await dialog.getByLabel('Parent or teacher password').fill('admin')
   await dialog.getByRole('button', { name: 'Open', exact: true }).click()
-  await expect(pageHeading(page, 'Parent or Teacher')).toBeVisible()
+  await expect(pageHeading(page, 'Children')).toBeVisible()
 }
 
-// The overview's button for Alex ("Alex  N rounds finished … View results").
+// The Children table's button for Alex (opens Alex's report).
 export function alexRow(page) {
   return page.getByRole('region', { name: 'Children' }).getByRole('button', { name: /^Alex\b/ })
+}
+
+// The "Rounds finished" cell in Alex's row of the Children table.
+export function alexRoundsFinished(page) {
+  return page
+    .getByRole('region', { name: 'Children' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: /^Alex\b/ }) })
+    .getByRole('cell')
+    .first()
 }
 
 export function completedRounds(page) {

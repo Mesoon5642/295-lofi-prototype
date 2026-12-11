@@ -3,7 +3,6 @@ import Icon from '../components/Icon.jsx'
 import RoundDetail from '../components/RoundDetail.jsx'
 import SampleBadge from '../components/SampleBadge.jsx'
 import ScreenHeading from '../components/ScreenHeading.jsx'
-import TopBar from '../components/TopBar.jsx'
 import ReadingSettings from '../components/ReadingSettings.jsx'
 import { formatDate } from '../components/formatDate.js'
 import { PRACTICE_TRICKY_WORDS } from '../content/activities.js'
@@ -108,12 +107,11 @@ export default function ParentScreen({
 
   return (
     <>
-      <TopBar
-        onBack={openRound ? () => setOpenId(null) : onBack}
-        showSettings={false}
-        helpTip="Pick a round to see each word. Words that took more than one try are marked Needs practice."
-      />
-      <main className="screen screen--parent">
+      <main className="screen grown-up__main">
+        <button type="button" className="back-link" onClick={openRound ? () => setOpenId(null) : onBack}>
+          <Icon name="back" size={20} />
+          <span>Back</span>
+        </button>
         {openRound ? (
           <>
             <ScreenHeading key="detail" focusOnMount>

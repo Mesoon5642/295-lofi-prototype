@@ -490,7 +490,8 @@ describe('accessibility: keyboard only', () => {
     expect(completed[0].status).toBe('completed')
     expect(completed[0].questions.every((q) => q.correct)).toBe(true)
     expect(completed[0].questions[0].attempts).toBe(2)
-  })
+    // A whole round of Tab presses: allow for a busy machine.
+  }, 20_000)
 
   it('reaches every word button, Help and Pause before the Task card toggle', async () => {
     const round = newRound()

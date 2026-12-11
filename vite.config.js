@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
       // Testing Library cleanup and the accessibility matcher (see src/test/setup.js).
       setupFiles: ['src/test/setup.js'],
       // Playwright specs in e2e/ run only through `npm run test:e2e`.
-      exclude: ['**/node_modules/**', 'dist/**', 'e2e/**'],
+      exclude: ['**/node_modules/**', 'dist/**', 'e2e/**', '.claude/**'],
     },
   }
 })

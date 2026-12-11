@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import {
   SAMPLE_ROUND_COUNT,
+  alexRoundsFinished,
   alexRow,
   completedRounds,
   finishRound,
@@ -48,7 +49,7 @@ test('the parent view shows the new round once, with the tricky word marked', as
   await page.getByRole('main').getByRole('button', { name: 'Home', exact: true }).click()
   await expect(pageHeading(page, 'Hi, Alex!')).toBeVisible()
   await openParentView(page)
-  await expect(alexRow(page)).toContainText(`${SAMPLE_ROUND_COUNT + 1} rounds finished`)
+  await expect(alexRoundsFinished(page)).toHaveText(String(SAMPLE_ROUND_COUNT + 1))
 
   // View results: the new round is listed exactly once, newest first.
   await alexRow(page).click()

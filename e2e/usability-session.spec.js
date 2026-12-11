@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import {
   SAMPLE_ROUND_COUNT,
+  alexRoundsFinished,
   alexRow,
   completedRounds,
   finishRound,
@@ -106,7 +107,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     // The tester's window starts the session from the parent view.
     await signIn(tester)
     await tester.goto('/parent')
-    await expect(pageHeading(tester, 'Parent or Teacher')).toBeVisible()
+    await expect(pageHeading(tester, 'Children')).toBeVisible()
     const testing = tester.getByRole('region', { name: 'Usability testing' })
     await testing.getByRole('button', { name: 'Start Usability Test' }).click()
     await testing.getByLabel('Tester label').fill('Tester 1')
@@ -185,7 +186,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     await expect(pageHeading(tester, 'Hi, Alex!')).toBeVisible()
     await openParentView(tester)
     await expect(fc.testerScreen).toHaveText('Parent or Teacher')
-    await expect(alexRow(tester)).toContainText(`${SAMPLE_ROUND_COUNT + 1} rounds finished`)
+    await expect(alexRoundsFinished(tester)).toHaveText(String(SAMPLE_ROUND_COUNT + 1))
     await alexRow(tester).click()
     await expect(pageHeading(tester, /Alex.s reading/)).toBeVisible()
     await expect(fc.testerScreen).toHaveText('Child results')
@@ -260,10 +261,10 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
       .getByRole('button', { name: 'Yes, reset' })
       .click()
     await expect(facilitator).toHaveURL(/\/parent\?startTest=1/)
-    await expect(pageHeading(facilitator, 'Parent or Teacher')).toBeVisible()
+    await expect(pageHeading(facilitator, 'Children')).toBeVisible()
     const nextForm = facilitator.getByRole('region', { name: 'Usability testing' })
     await expect(nextForm.getByLabel('Tester label')).toHaveValue('Tester 2')
-    await expect(alexRow(facilitator)).toContainText(`${SAMPLE_ROUND_COUNT} rounds finished`)
+    await expect(alexRoundsFinished(facilitator)).toHaveText(String(SAMPLE_ROUND_COUNT))
 
     // Only the sample rounds are left (checked in the tester's window, still unlocked).
     await tester.goto('/parent/child-alex')

@@ -1205,10 +1205,292 @@ a {
   margin-top: 8px;
 }
 
-/* ---------- Parent / teacher ---------- */
+/* ---------- Grown-up area: shell (side menu + main) ---------- */
 
-.screen--parent {
-  font-size: var(--fs-ui);
+/* Grown-up screens use the full width: the side menu on the left, the page on the
+   right. Always standard size (the app root carries the standard look here). */
+.app--grown-up {
+  max-width: none;
+  padding: 0;
+  font-size: 18px;
+}
+
+.grown-up {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* The password gate shows in place of a grown-up screen, without the side menu. */
+.app--grown-up > .screen--center {
+  padding: 48px 24px;
+}
+
+.side-menu {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 24px;
+  width: 264px;
+  height: 100vh;
+  padding: 28px 20px;
+  border-right: 2px solid var(--color-line);
+  background: var(--color-surface);
+  overflow-y: auto;
+}
+
+.side-menu__name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.side-menu__who {
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+.side-menu__links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side-menu__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.side-menu__link:hover {
+  background: var(--color-surface-alt);
+}
+
+.side-menu__link[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.side-menu__back {
+  margin-top: auto;
+}
+
+.grown-up__main {
+  flex: 1;
+  min-width: 0;
+  gap: 24px;
+  padding: 36px 48px 48px;
+  font-size: 18px;
+}
+
+.grown-up__main .screen-heading {
+  font-size: 36px;
+}
+
+.grown-up__section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  scroll-margin-top: 24px;
+}
+
+.grown-up__main section[id] {
+  scroll-margin-top: 24px;
+}
+
+.page-head__note,
+.muted {
+  color: var(--color-muted);
+}
+
+/* Below 900 px the side menu becomes a bar across the top, its links wrapping. */
+@media (max-width: 900px) {
+  .grown-up {
+    flex-direction: column;
+  }
+
+  .side-menu {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    width: auto;
+    height: auto;
+    padding: 16px 20px;
+    border-right: 0;
+    border-bottom: 2px solid var(--color-line);
+  }
+
+  .side-menu__links {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .side-menu__back {
+    margin-top: 0;
+  }
+
+  .grown-up__main {
+    padding: 24px 20px 40px;
+  }
+}
+
+/* A button that reads as a link: the child's name in the Children table. */
+.link-button {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.back-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--small {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+/* Grown-up tables: white, 18 px corners, row lines, muted header row. */
+.data-table {
+  width: 100%;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  font-size: 18px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.data-table thead th {
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.data-table__actions {
+  text-align: right;
+}
+
+.children-table tbody th {
+  font-size: 22px;
+}
+
+/* Tricky words as retry-coloured pills. */
+.word-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  border: 2px solid var(--color-retry-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-retry-bg);
+  color: var(--color-retry-text);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.word-pills__more {
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+/* Two white panels side by side (Add a child, Playing on this device). */
+.panel-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 700px) {
+  .children-table thead {
+    display: none;
+  }
+
+  .children-table,
+  .children-table tbody,
+  .children-table tr,
+  .children-table th,
+  .children-table td {
+    display: block;
+  }
+
+  .children-table td,
+  .children-table th {
+    border-bottom: 0;
+    padding: 6px 16px;
+  }
+
+  .children-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .data-table__actions {
+    text-align: left;
+  }
+}
+
+/* ---------- Grown-up panels ---------- */
+
+/* Buttons in a panel keep their own width instead of stretching across it. */
+.panel > .btn,
+.confirm > .btn {
+  align-self: flex-start;
 }
 
 .panel {

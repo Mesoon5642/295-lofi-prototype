@@ -1,6 +1,23 @@
-export function formatDate(iso) {
-  if (!iso) return 'unknown date'
+function parse(iso) {
+  if (!iso) return null
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'unknown date'
-  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+// "Nov 12, 2026, 10:00 AM"
+export function formatDate(iso) {
+  const date = parse(iso)
+  return date ? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'unknown date'
+}
+
+// "Nov 12, 2026"
+export function formatDay(iso) {
+  const date = parse(iso)
+  return date ? date.toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'unknown date'
+}
+
+// "Nov 12"
+export function formatShortDay(iso) {
+  const date = parse(iso)
+  return date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'unknown date'
 }

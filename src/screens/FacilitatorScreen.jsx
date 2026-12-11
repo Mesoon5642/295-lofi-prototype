@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import ScreenHeading from '../components/ScreenHeading.jsx'
-import TopBar from '../components/TopBar.jsx'
 import { formatDate } from '../components/formatDate.js'
 import { OUTCOMES, SEVERITIES, findTestTask } from '../content/testTasks.js'
 import {
@@ -531,7 +530,6 @@ export default function FacilitatorScreen({
   onEnd,
   onNewTester,
   onOpenSession,
-  onBack,
   focusHeading,
   copyText = copyToClipboard,
   download = downloadFile,
@@ -559,17 +557,10 @@ export default function FacilitatorScreen({
   }
 
   return (
-    <>
-      <TopBar
-        onBack={onBack}
-        showSettings={false}
-        helpTip="Keep this console in a second browser window or device. The tester’s screen and signals update every couple of seconds."
-      />
-      <main className="screen screen--parent facilitator">
-        <ScreenHeading focusOnMount={focusHeading}>Facilitator console</ScreenHeading>
-        {body}
-        <PastSessions sessions={pastSessions} currentId={testSession?.id ?? null} onOpen={onOpenSession} />
-      </main>
-    </>
+    <main className="screen grown-up__main facilitator">
+      <ScreenHeading focusOnMount={focusHeading}>Facilitator console</ScreenHeading>
+      {body}
+      <PastSessions sessions={pastSessions} currentId={testSession?.id ?? null} onOpen={onOpenSession} />
+    </main>
   )
 }
