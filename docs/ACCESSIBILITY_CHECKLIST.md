@@ -15,7 +15,7 @@ Tick each box, and write anything that fails in the notes column of the results 
 ## 1. Text size and zoom
 
 - [ ] At the **Standard** text size, child text (instructions, feedback, hints, lead lines) is 22 px or more, and the answer words are clearly bigger (52 px). In DevTools, check the computed `font-size` of the instruction and one word button.
-- [ ] Switch Alex to **Larger text** (Parent or Teacher → Alex → Reading settings → Text size). Every child screen grows, and nothing is clipped, cut off or overlapping.
+- [ ] Switch Alex to **Larger text** (Grown-ups → password → Alex → Reading settings tab → Text size). Every child screen grows, and nothing is clipped, cut off or overlapping.
 - [ ] At browser zoom **200%** (Ctrl and +), on both text sizes, every child screen still fits: no text is clipped or overlaps, no buttons are hidden, and there's no sideways scrolling except in the facilitator's results table (which says "scrolls sideways") and, on narrow screens, the report's word-by-round grid inside its panel.
 - [ ] At 200% the Task card still sits below the screen's content and never covers the word buttons, Help, Pause or Next.
 
@@ -98,6 +98,17 @@ With the mouse unplugged or out of reach:
 - [ ] Answer all five words, including one wrong answer, Help, a Hear button, and a Pause then Continue (once with Continue and once with Escape).
 - [ ] With "Ask how they chose" on, type a reason and Save, and Skip on another word.
 - [ ] Reach the Summary, then Play Again and Home. Nothing needs a mouse, and no key gets stuck in a control.
+
+## 10. Grown-up area
+
+The grown-up screens always use standard size and font. Check them at 1280 × 800 and at 768 wide (where the side menu becomes a bar across the top).
+
+- [ ] **Side menu:** a screen reader finds the "Grown-up area" navigation. The current section is announced as the current page (Children on `/parent` and on a child's report, Usability testing on the facilitator console). "Back to Alex's games" (or "Choose who's playing") is the last item, and nothing scrolls sideways.
+- [ ] **Children:** the table reads by row: the child's name (a button that opens the report), rounds finished, last played, the words to practice, then Open report (or "Let Sam play" for a child with no rounds yet). The word pills have text, so their meaning doesn't rely on colour.
+- [ ] **A child's report, tabs:** Tab reaches the selected tab only. Left and Right arrows, Home and End move between Progress, Reading settings and All rounds and show each panel. The screen reader announces "tab, selected" and "N of 3".
+- [ ] **Word grid:** reads by row: the word, then "First try", "More tries" or "Not in this round" for each round, then the Overall text. The column headers are buttons named "Round on Oct 20" and the shown round is announced as current. Each result has an icon and a word as well as its colour.
+- [ ] **Opening a round** (a column header, or View details under All rounds): the Progress tab shows it, focus moves to its "…, word by word" heading, and the address gains `?round=`. Refresh and browser Back keep the chosen round.
+- [ ] **Facilitator console:** before Start Task, the Outcome buttons are dimmed and the screen reader reads "Start the task to record an outcome" as the group's description. After Start Task the description is gone and the buttons work.
 
 ## Results
 

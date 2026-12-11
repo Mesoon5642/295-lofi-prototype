@@ -1620,6 +1620,28 @@ a {
   color: var(--color-muted);
 }
 
+/* Narrower screens: smaller pills and cells, Overall may wrap, so the grid fits. */
+@media (max-width: 1100px) {
+  .word-grid th,
+  .word-grid td {
+    padding: 10px 8px;
+  }
+
+  .word-grid td:last-child {
+    white-space: normal;
+  }
+
+  .word-grid__word {
+    font-size: 22px;
+  }
+
+  .result-pill {
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
 /* One round, word by word: a row of cards. */
 .report-detail {
   display: flex;
