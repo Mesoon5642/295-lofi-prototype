@@ -61,7 +61,7 @@ Settle these as a team before starting commit C1. The recommendations come from 
 | --- | --- | --- |
 | 1 Minor | Noticed, no real impact | Tester comments that the picture is small |
 | 2 Recovered | Caused a mistake or delay, but the tester recovered alone | Tapped Back looking for Help, then found it |
-| 3 Blocked | Prevented the task without intervention | Couldn't find the Parent or Teacher entry |
+| 3 Blocked | Prevented the task without intervention | Couldn't find the Grown-ups entry |
 
 The app's logged signal (for example "a round for Alex is created") is **only a timing aid**. The facilitator's outcome button decides whether a task counts as completed.
 

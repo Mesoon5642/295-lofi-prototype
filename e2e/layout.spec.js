@@ -6,10 +6,9 @@ import {
   apiStartTestSession,
   getRound,
   nextButton,
-  pageHeading,
   resetDemo,
   signInAndPickAlex,
-  startMatchTheWordFromChooser,
+  startMatchTheWord,
 } from './helpers.js'
 
 const VIEWPORTS = [
@@ -103,20 +102,14 @@ for (const viewport of VIEWPORTS) {
     test('child screens have large text, tall buttons and visible focus', async ({ page }) => {
       await signInAndPickAlex(page)
 
-      // Start
-      await expectLargeText(page.locator('.lead'), 'Start lead text')
-      await expectTallButtons(page, 'Start')
-      await expectVisibleFocus(page, 'Start')
-
-      // Choose a game
-      await page.getByRole('button', { name: 'Play', exact: true }).click()
-      await expect(pageHeading(page, 'Choose a game')).toBeVisible()
+      // Home
+      await expectLargeText(page.locator('.lead'), 'Home lead text')
       await expectLargeText(page.locator('.activity-card__text'), 'game description')
-      await expectTallButtons(page, 'Choose a game')
-      await expectVisibleFocus(page, 'Choose a game')
+      await expectTallButtons(page, 'Home')
+      await expectVisibleFocus(page, 'Home')
 
       // Activity
-      await startMatchTheWordFromChooser(page)
+      await startMatchTheWord(page)
       await expectLargeText(page.locator('.question__prompt'), 'instruction')
       await expectLargeText(wordButtons(page), 'word button')
       await expect(wordButtons(page)).toHaveCount(3)
@@ -124,7 +117,7 @@ for (const viewport of VIEWPORTS) {
       await expectVisibleFocus(page, 'Activity', 5)
     })
 
-    test('the task card never covers the word buttons, Help, Pause or Next', async ({
+    test('the task card never covers the word buttons, Help, Pause, Settings or Next', async ({
       page,
       request,
     }) => {
@@ -132,12 +125,9 @@ for (const viewport of VIEWPORTS) {
       await signInAndPickAlex(page)
       const card = page.getByRole('complementary', { name: 'Usability test task' })
       await expect(card.getByRole('button', { name: 'Task 1 of 4' })).toBeVisible()
-      await expectTallButtons(page, 'Start with task card')
+      await expectTallButtons(page, 'Home with task card')
 
-      await page.getByRole('button', { name: 'Play', exact: true }).click()
-      await expect(pageHeading(page, 'Choose a game')).toBeVisible()
-      await expect(card).toBeVisible()
-      await startMatchTheWordFromChooser(page)
+      await startMatchTheWord(page)
       await expect(card).toBeVisible()
       await expectTallButtons(page, 'Activity with task card')
 
@@ -145,6 +135,7 @@ for (const viewport of VIEWPORTS) {
         ['word button', wordButtons(page)],
         ['Help', page.getByRole('button', { name: 'Help', exact: true })],
         ['Pause', page.getByRole('button', { name: 'Pause', exact: true })],
+        ['Settings', page.getByRole('button', { name: 'Settings', exact: true })],
       ]
       await expectNoOverlap(card, controls)
 

@@ -91,6 +91,42 @@ describe('ActivityScreen', () => {
     expect(screen.getByText("Let's try again")).toBeTruthy()
   })
 
+  it('marks a wrong pick "Tried" without changing its name, until the right answer', async () => {
+    const { user, round } = renderActivity()
+    const question = round.questions[0]
+    const wrong = question.options.find((w) => w !== question.target)
+    expect(wordButton(wrong).hasAttribute('aria-describedby')).toBe(false)
+
+    await user.click(wordButton(wrong))
+
+    // Still found by its word alone; "Tried" shows on the card and is its description.
+    const tried = wordButton(wrong)
+    expect(tried.textContent).toContain('Tried')
+    const description = document.getElementById(tried.getAttribute('aria-describedby'))
+    expect(description.textContent).toBe('tried')
+    for (const word of question.options.filter((w) => w !== wrong)) {
+      expect(wordButton(word).hasAttribute('aria-describedby')).toBe(false)
+    }
+
+    await user.click(wordButton(question.target))
+    expect(wordButton(wrong).hasAttribute('aria-describedby')).toBe(false)
+    expect(wordButton(wrong).textContent).not.toContain('Tried')
+  })
+
+  it('shows a tip about Next when Help is pressed after the right answer', async () => {
+    const { sent, sendAction } = recordSends()
+    const { user, round } = renderActivity({ sendAction })
+
+    await user.click(wordButton(round.questions[0].target))
+    const help = screen.getByRole('button', { name: 'Help' })
+    expect(help.getAttribute('aria-expanded')).toBe('false')
+    await user.click(help)
+
+    expect(screen.getByText('You found it! Press Next for a new word.')).toBeTruthy()
+    expect(help.getAttribute('aria-expanded')).toBe('true')
+    expect(types(sent)).toEqual(['SELECT'])
+  })
+
   it('locks every word, says "Nice work!" and shows Next after a correct answer', async () => {
     const { user, round } = renderActivity()
     const question = round.questions[0]

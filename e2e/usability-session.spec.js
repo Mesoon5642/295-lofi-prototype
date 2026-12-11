@@ -5,8 +5,11 @@ import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import {
   SAMPLE_ROUND_COUNT,
+  alexRoundsFinished,
   alexRow,
   completedRounds,
+  openAllRounds,
+  roundDetail,
   finishRound,
   getRound,
   nextButton,
@@ -106,7 +109,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     // The tester's window starts the session from the parent view.
     await signIn(tester)
     await tester.goto('/parent')
-    await expect(pageHeading(tester, 'Parent or Teacher')).toBeVisible()
+    await expect(pageHeading(tester, 'Children')).toBeVisible()
     const testing = tester.getByRole('region', { name: 'Usability testing' })
     await testing.getByRole('button', { name: 'Start Usability Test' }).click()
     await testing.getByLabel('Tester label').fill('Tester 1')
@@ -125,7 +128,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     await facilitator.goto('/facilitator')
     await expect(pageHeading(facilitator, 'Facilitator console')).toBeVisible()
     await expect(facilitator.getByText(/^Tester 1 · Started/)).toBeVisible()
-    await expect(fc.testerScreen).toHaveText('Start')
+    await expect(fc.testerScreen).toHaveText('Home')
     await expect(fc.timer).toHaveText('Not started')
 
     // Task 1: start a round.
@@ -181,20 +184,19 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
 
     // Task 4: the parent view, opening the newest round.
     await startTask(facilitator, 4)
-    await tester.getByRole('button', { name: 'Back', exact: true }).click()
-    await expect(pageHeading(tester, 'Choose a game')).toBeVisible()
-    await tester.getByRole('button', { name: 'Back', exact: true }).click()
+    await tester.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(pageHeading(tester, 'Hi, Alex!')).toBeVisible()
     await openParentView(tester)
     await expect(fc.testerScreen).toHaveText('Parent or Teacher')
-    await expect(alexRow(tester)).toContainText(`${SAMPLE_ROUND_COUNT + 1} rounds finished`)
+    await expect(alexRoundsFinished(tester)).toHaveText(String(SAMPLE_ROUND_COUNT + 1))
     await alexRow(tester).click()
     await expect(pageHeading(tester, /Alex.s reading/)).toBeVisible()
     await expect(fc.testerScreen).toHaveText('Child results')
+    await openAllRounds(tester)
     const newest = completedRounds(tester).filter({ hasNotText: 'Sample data' })
     await expect(newest).toHaveCount(1)
     await newest.getByRole('button').click()
-    await expect(pageHeading(tester, /Alex.s round/)).toBeVisible()
+    await expect(roundDetail(tester).getByRole('heading', { level: 2 })).toBeFocused()
     await expect(facilitator.getByText(/^Seen/)).toBeVisible()
     await chooseOutcome(facilitator, 4)
 
@@ -262,14 +264,15 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
       .getByRole('button', { name: 'Yes, reset' })
       .click()
     await expect(facilitator).toHaveURL(/\/parent\?startTest=1/)
-    await expect(pageHeading(facilitator, 'Parent or Teacher')).toBeVisible()
+    await expect(pageHeading(facilitator, 'Children')).toBeVisible()
     const nextForm = facilitator.getByRole('region', { name: 'Usability testing' })
     await expect(nextForm.getByLabel('Tester label')).toHaveValue('Tester 2')
-    await expect(alexRow(facilitator)).toContainText(`${SAMPLE_ROUND_COUNT} rounds finished`)
+    await expect(alexRoundsFinished(facilitator)).toHaveText(String(SAMPLE_ROUND_COUNT))
 
     // Only the sample rounds are left (checked in the tester's window, still unlocked).
     await tester.goto('/parent/child-alex')
     await expect(pageHeading(tester, /Alex.s reading/)).toBeVisible()
+    await openAllRounds(tester)
     await expect(completedRounds(tester)).toHaveCount(SAMPLE_ROUND_COUNT)
     await expect(completedRounds(tester).filter({ hasNotText: 'Sample data' })).toHaveCount(0)
 

@@ -54,7 +54,8 @@ const SCREENS = [
   [/^\/parent\/?$/, 'Parent or Teacher'],
   [/^\/parent\/[^/]+\/?$/, 'Child results'],
   [/^\/facilitator(\/.*)?$/, 'Facilitator console'],
-  [/^\/$/, 'Start'],
+  [/^\/$/, 'Home'],
+  // The old Choose a game address (now redirects to Home), for older session logs.
   [/^\/games\/?$/, 'Choose a game'],
   [/^\/play\/[^/]+\/?$/, 'Activity'],
   [/^\/summary\/[^/]+\/?$/, 'Summary'],

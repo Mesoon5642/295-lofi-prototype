@@ -404,7 +404,7 @@ describe('selectors', () => {
   })
 
   it('screenName maps every route to a readable name', () => {
-    expect(screenName('/')).toBe('Start')
+    expect(screenName('/')).toBe('Home')
     expect(screenName('/games')).toBe('Choose a game')
     expect(screenName('/play/x')).toBe('Activity')
     expect(screenName('/summary/x')).toBe('Summary')

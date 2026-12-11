@@ -3,8 +3,9 @@ import Icon from './Icon.jsx'
 
 // Modal frame for grown-up tasks (sign in, reading settings). Only the X closes
 // it: clicking the backdrop does nothing, and Escape is blocked so a child
-// can't skip past it. Always drawn in the standard font.
-export default function AdultDialog({ title, onClose, initialFocusRef, children }) {
+// can't skip past it. Always drawn in the standard font and size. `subtitle` is a
+// short line under the title.
+export default function AdultDialog({ title, subtitle = null, onClose, initialFocusRef, children }) {
   const dialogRef = useRef(null)
   const titleId = useId()
 
@@ -35,7 +36,10 @@ export default function AdultDialog({ title, onClose, initialFocusRef, children 
       onClose={onClose}
     >
       <div className="adult-dialog__head">
-        <h2 id={titleId}>{title}</h2>
+        <div className="adult-dialog__titles">
+          <h2 id={titleId}>{title}</h2>
+          {subtitle}
+        </div>
         <button type="button" className="icon-button" onClick={handleCloseClick} aria-label="Close">
           <Icon name="close" size={24} />
         </button>

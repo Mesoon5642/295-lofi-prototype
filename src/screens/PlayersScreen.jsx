@@ -71,12 +71,12 @@ export default function PlayersScreen({
         </section>
 
         <div className="button-row button-row--center">
-          <button type="button" className="btn btn--secondary btn--big" onClick={onParentView}>
-            <Icon name="people" />
+          <button type="button" className="btn btn--secondary btn--form" onClick={onParentView}>
+            <Icon name="people" size={22} />
             <span>Parent or teacher view</span>
           </button>
-          <button type="button" className="btn btn--quiet" onClick={onSignOut}>
-            <Icon name="back" />
+          <button type="button" className="btn btn--quiet btn--form" onClick={onSignOut}>
+            <Icon name="back" size={22} />
             <span>Sign out</span>
           </button>
         </div>

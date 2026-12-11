@@ -91,7 +91,7 @@ export async function signIn(page) {
   await expect(pageHeading(page, WHOS_PLAYING)).toBeVisible()
 }
 
-// On Who's playing?: hands the device to Alex (the Start screen).
+// On Who's playing?: hands the device to Alex (the child's home).
 export async function pickAlex(page) {
   await page.getByRole('button', { name: 'Alex', exact: true }).click()
   await expect(pageHeading(page, 'Hi, Alex!')).toBeVisible()
@@ -102,22 +102,16 @@ export async function signInAndPickAlex(page) {
   await pickAlex(page)
 }
 
-// From the Start screen: Play → Choose a game → Match the Word's Start. Returns the
-// round id from the URL.
+// From the child's home: Match the Word's Start (or Keep going). Returns the round id
+// from the URL.
 export async function startMatchTheWord(page) {
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await expect(pageHeading(page, 'Choose a game')).toBeVisible()
-  await startMatchTheWordFromChooser(page)
-  return roundIdFromUrl(page)
-}
-
-export async function startMatchTheWordFromChooser(page) {
   await page
     .getByRole('region', { name: 'Match the Word' })
     .getByRole('button', { name: /^(Start|Keep going)$/ })
     .click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
-  await expect(pageHeading(page, 'Match the Word')).toBeVisible()
+  await expect(pageHeading(page, 'Match the Word')).toBeAttached()
+  return roundIdFromUrl(page)
 }
 
 export function roundIdFromUrl(page) {
@@ -169,28 +163,48 @@ export async function finishRound(page, round, from = 0) {
   }
 }
 
-// From the Start screen: Parent or Teacher → password → the overview.
+// From the child's home: Grown-ups → password → the overview.
 export async function openParentView(page) {
-  await page.getByRole('button', { name: 'Parent or Teacher', exact: true }).click()
+  await page.getByRole('button', { name: 'Grown-ups', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Parent or Teacher' })
   await expect(dialog).toBeVisible()
   await dialog.getByLabel('Parent or teacher password').fill('admin')
   await dialog.getByRole('button', { name: 'Open', exact: true }).click()
-  await expect(pageHeading(page, 'Parent or Teacher')).toBeVisible()
+  await expect(pageHeading(page, 'Children')).toBeVisible()
 }
 
-// The overview's button for Alex ("Alex  N rounds finished … View results").
+// The Children table's button for Alex (opens Alex's report).
 export function alexRow(page) {
   return page.getByRole('region', { name: 'Children' }).getByRole('button', { name: /^Alex\b/ })
+}
+
+// The "Rounds finished" cell in Alex's row of the Children table.
+export function alexRoundsFinished(page) {
+  return page
+    .getByRole('region', { name: 'Children' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: /^Alex\b/ }) })
+    .getByRole('cell')
+    .first()
+}
+
+// The report's All rounds tab, which holds the Completed rounds list.
+export async function openAllRounds(page) {
+  await page.getByRole('tab', { name: 'All rounds' }).click()
 }
 
 export function completedRounds(page) {
   return page.getByRole('region', { name: 'Completed rounds' }).getByRole('listitem')
 }
 
-// Rows of the round detail table, by word.
-export function wordRow(page, word) {
-  return page
-    .getByRole('row')
-    .filter({ has: page.getByRole('rowheader', { name: word, exact: true }) })
+// The round detail ("{date}, word by word") on the report's Progress tab.
+export function roundDetail(page) {
+  return page.getByRole('region', { name: /word by word/ })
+}
+
+// A word's card in the round detail.
+export function wordCard(page, word) {
+  return roundDetail(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3, name: word, exact: true }) })
 }

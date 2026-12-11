@@ -1,7 +1,10 @@
-/* Match the Word: calm, high-contrast, large-text styles. */
+/* Match the Word, V2 "Picture book": calm, high-contrast, large-text styles.
+   Pale-sky ground, white cards, indigo actions, pill buttons. No shadows, gradients
+   or decorative motion. */
 
 /* OpenDyslexic (SIL Open Font License, see assets/fonts/OpenDyslexic-OFL.txt).
-   Latin subset, regular and bold; weight 600 uses the bold face. */
+   Latin subset, regular and bold; weight 600 uses the bold face.
+   Lexend, the standard font, is bundled from @fontsource/lexend (OFL) in main.jsx. */
 @font-face {
   font-family: 'OpenDyslexic';
   font-style: normal;
@@ -19,26 +22,48 @@
 }
 
 :root {
-  --color-bg: #f7f5ef;
+  /* Ground, surfaces and text */
+  --color-bg: #eef4fb;
   --color-surface: #ffffff;
-  --color-text: #1f2933;
-  --color-muted: #4a5563;
-  --color-border: #6b7c93;
-  --color-primary: #1d5fa8;
-  --color-primary-dark: #154a85;
-  --color-primary-soft: #e3eefa;
-  --color-success-text: #1e6b3a;
-  --color-success-bg: #e6f4ea;
-  --color-retry-text: #6b4300;
-  --color-retry-bg: #fff4dc;
-  --color-hint-bg: #eef3fb;
+  --color-surface-alt: #f3f6fb;
+  --color-text: #13233a;
+  --color-muted: #4b5a6e;
+  --color-line: #d6dfeb;
+  --color-border: #7486a0;
+
+  /* Actions and place */
+  --color-primary: #3346b8;
+  --color-primary-dark: #26369a;
+  --color-primary-soft: #e5e9fb;
+  --color-primary-line: #b9c2ef;
+  --color-here: #f2b705;
+
+  /* Feedback */
+  --color-success-text: #1f7a4c;
+  --color-success-bg: #e3f4ea;
+  --color-success-border: #7cc39b;
+  --color-retry-text: #8f5300;
+  --color-retry-bg: #fff1d6;
+  --color-retry-border: #e0a83a;
+  --color-hint-bg: var(--color-primary-soft);
   --color-badge-bg: #ede7f6;
   --color-badge-text: #4b2c83;
   --color-danger: #a33a24;
-  --color-focus: #111111;
+  --color-disabled-bg: #eceff3;
+  --color-disabled-border: #b8c1cc;
+  --color-disabled-text: #5b6573;
+  --color-focus: #13233a;
 
-  --font-standard: system-ui, 'Segoe UI', Verdana, Arial, sans-serif;
-  --font-dyslexic: 'OpenDyslexic', var(--font-standard);
+  /* Shape */
+  --radius-pill: 999px;
+  --radius-big: 22px;
+  --radius-card: 28px;
+  --radius-word: 24px;
+  --radius-panel: 18px;
+  --radius-input: 14px;
+
+  --font-standard: 'Lexend', system-ui, 'Segoe UI', Verdana, Arial, sans-serif;
+  --font-dyslexic: 'OpenDyslexic', system-ui, 'Segoe UI', Verdana, Arial, sans-serif;
 
   font-family: var(--font-standard);
   line-height: 1.5;
@@ -64,15 +89,15 @@ body {
   --scale: 1;
   --fs-small: calc(18px * var(--scale));
   --fs-ui: calc(20px * var(--scale));
-  --fs-child: calc(24px * var(--scale));
+  --fs-child: calc(22px * var(--scale));
   --fs-lead: calc(28px * var(--scale));
-  --fs-h1: calc(36px * var(--scale));
-  --fs-word: calc(46px * var(--scale));
+  --fs-h1: calc(40px * var(--scale));
+  --fs-word: calc(52px * var(--scale));
   --space: 16px;
 
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 12px 16px 48px;
+  padding: 24px 36px 36px;
   font-size: var(--fs-child);
 }
 
@@ -87,14 +112,27 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
+}
+
+a {
+  color: var(--color-primary-dark);
 }
 
 .visually-hidden {
@@ -132,6 +170,8 @@ input {
 
 /* ---------- Buttons ---------- */
 
+/* Pills. Quiet = white with a grey border (Back, Help, Settings, Pause); secondary =
+   white with an indigo border; primary = indigo fill. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -139,11 +179,12 @@ input {
   gap: 10px;
   min-height: 48px;
   padding: 8px 18px;
-  border: 3px solid transparent;
-  border-radius: 14px;
-  font-size: var(--fs-ui);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-small);
   font-weight: 600;
   line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
   text-align: center;
   touch-action: manipulation;
@@ -152,11 +193,13 @@ input {
 
 .btn--primary {
   background: var(--color-primary);
+  border-color: var(--color-primary);
   color: #ffffff;
 }
 
 .btn--primary:hover {
   background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
 }
 
 .btn--secondary {
@@ -170,38 +213,67 @@ input {
 }
 
 .btn--quiet {
-  background: transparent;
+  background: var(--color-surface);
   border-color: var(--color-border);
   color: var(--color-text);
 }
 
 .btn--quiet:hover {
-  background: var(--color-surface);
+  background: var(--color-primary-soft);
 }
 
 .btn--danger {
   background: var(--color-danger);
+  border-color: var(--color-danger);
   color: #ffffff;
 }
 
-.btn--big {
-  min-height: 64px;
-  padding: 12px 28px;
-  font-size: var(--fs-child);
-}
-
+/* The child's main actions: Start, Next, Play Again, Continue. */
+.btn--big,
 .btn--huge {
-  min-height: 96px;
-  padding: 16px 40px;
+  min-height: 76px;
+  padding: 12px 40px;
+  border-radius: var(--radius-big);
   font-size: var(--fs-lead);
-  border-radius: 20px;
 }
 
 .btn:disabled {
   cursor: not-allowed;
-  background: #eceff3;
-  border-color: #b8c1cc;
-  color: #5b6573;
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  color: var(--color-disabled-text);
+}
+
+/* A round icon-only button (Close, Hear). It always has an aria-label. */
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--color-primary-soft);
+}
+
+.icon-button--primary {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.icon-button:disabled {
+  cursor: not-allowed;
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  color: var(--color-disabled-text);
 }
 
 .button-row {
@@ -216,40 +288,57 @@ input {
 
 /* ---------- Top bar ---------- */
 
+/* Start (Back/Home, Settings), an optional centre (the round's progress track), and
+   end (Help, Pause, Grown-ups). The tip row only takes space when it has a tip. */
 .top-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'back size help'
-    'tip tip tip';
+    'start end'
+    'tip tip';
   align-items: center;
-  gap: 8px 12px;
-  padding-bottom: 12px;
-  margin-bottom: 20px;
-  border-bottom: 2px solid #dfe3e8;
+  gap: 0 16px;
+  margin-bottom: 24px;
 }
 
-.top-bar__back {
-  grid-area: back;
-  justify-self: start;
-  min-height: 48px;
+/* The sides never squeeze their buttons; the track stays as central as they allow. */
+.top-bar--with-center {
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas:
+    'start center end'
+    'tip tip tip';
 }
 
-.top-bar__middle {
-  grid-area: size;
+.top-bar__start,
+.top-bar__end {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
 }
 
-.top-bar__help {
-  grid-area: help;
+.top-bar__start {
+  grid-area: start;
+  justify-self: start;
+}
+
+.top-bar__center {
+  grid-area: center;
+  justify-self: center;
+}
+
+.top-bar__end {
+  grid-area: end;
   justify-self: end;
+  justify-content: flex-end;
 }
 
 .top-bar__tip {
   grid-area: tip;
+}
+
+.top-bar__tip:not(:empty) {
+  margin-top: 12px;
 }
 
 .tip,
@@ -257,10 +346,10 @@ input {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 16px;
-  border-radius: 14px;
+  padding: 14px 18px;
+  border-radius: var(--radius-panel);
   background: var(--color-hint-bg);
-  border: 2px solid #b9cbe6;
+  border: 2px solid var(--color-primary-line);
   font-size: var(--fs-child);
 }
 
@@ -274,21 +363,25 @@ input {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px;
+  padding: 4px;
   border: 2px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
 }
 
 .toggle-group__option {
-  min-height: 44px;
-  padding: 4px 12px;
+  min-height: 48px;
+  padding: 4px 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   background: transparent;
   font-size: var(--fs-small);
   font-weight: 600;
   cursor: pointer;
+}
+
+.toggle-group__option:hover {
+  background: var(--color-primary-soft);
 }
 
 .toggle-group__option[aria-pressed='true'] {
@@ -321,6 +414,7 @@ input {
 
 .screen-heading {
   font-size: var(--fs-h1);
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -329,21 +423,8 @@ input {
 }
 
 .lead {
-  font-size: var(--fs-lead);
-}
-
-.section-title {
   font-size: var(--fs-child);
-}
-
-/* Start */
-
-.start-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: min(100%, 420px);
-  margin-top: 12px;
+  color: var(--color-muted);
 }
 
 /* Who's playing? */
@@ -359,15 +440,16 @@ input {
   list-style: none;
 }
 
+/* Each child is a 160 px white card with their initial in an indigo circle. */
 .player-button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  min-width: 150px;
-  padding: 20px 24px;
-  border: 3px solid #dfe3e8;
-  border-radius: 24px;
+  gap: 12px;
+  width: 160px;
+  padding: 24px 12px 20px;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -394,13 +476,17 @@ input {
   border-radius: 50%;
   background: var(--color-primary);
   color: #fff;
-  font-size: 2rem;
+  font-size: 36px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .player-button__name {
-  font-size: var(--fs-lead);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .players-panel {
@@ -416,7 +502,11 @@ input {
 }
 
 .add-child .field {
-  flex: 1 1 200px;
+  flex: 1 1 180px;
+}
+
+.add-child .btn {
+  min-height: 52px;
 }
 
 .add-child__message {
@@ -432,114 +522,223 @@ input {
 /* Grown-up sign in */
 
 .sign-in-card {
-  width: min(100%, 420px);
-  padding: 24px;
-  border: 2px solid #dfe3e8;
-  border-radius: 18px;
+  width: min(100%, 440px);
+  padding: 28px;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   text-align: left;
 }
 
-/* Choose activity */
+/* ---------- Child home: greeting and game cards ---------- */
 
+.screen--home {
+  gap: 24px;
+}
+
+/* The greeting sits on the left of the top bar, the buttons on the right. */
+.top-bar--home {
+  align-items: start;
+  margin-bottom: 0;
+}
+
+.top-bar--home .top-bar__start {
+  flex: 1;
+}
+
+.home-greeting .lead {
+  margin-top: 2px;
+}
+
+/* Side by side, equal width; a single card keeps its width, centred. */
 .activity-cards {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 24px;
-  width: 100%;
 }
 
 .activity-card {
+  position: relative;
   display: flex;
+  flex: 0 1 calc(50% - 12px);
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  width: min(100%, 480px);
-  padding: 24px;
-  border: 2px solid #dfe3e8;
-  border-radius: 24px;
+  min-width: min(100%, 320px);
+  overflow: hidden;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
-.activity-card__picture {
-  width: 160px;
-  height: 160px;
+.activity-card__panel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 250px;
+}
+
+.activity-card__panel .activity-card__picture {
+  width: 220px;
+  height: 220px;
+}
+
+.activity-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 24px 24px;
 }
 
 .activity-card__title {
-  font-size: var(--fs-lead);
-}
-
-.activity-card__about {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.activity-card__note {
-  color: var(--color-muted);
-}
-
-/* ---------- Reading activity ---------- */
-
-.activity-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.progress__text {
-  font-size: var(--fs-child);
+  font-size: calc(30px * var(--scale));
   font-weight: 700;
 }
 
-.progress__dots {
+.activity-card__text {
+  color: var(--color-muted);
+  font-size: var(--fs-child);
+}
+
+.activity-card__text--retry {
   display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 0;
+  color: var(--color-retry-text);
+  font-weight: 600;
+}
+
+.activity-card__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* Round Hear button, top-right over the picture panel. */
+.activity-card__hear {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 64px;
+  height: 64px;
+}
+
+/* The status line keeps a little room above Start; Start sits at the card's foot,
+   so the buttons line up when the cards differ in height. */
+.activity-card__title + * {
+  margin-bottom: 8px;
+}
+
+.activity-card__start {
+  width: 100%;
+  margin-top: auto;
+  padding-inline: 20px;
+}
+
+/* "Word N of 5" dots on a card. */
+.mini-track {
+  display: flex;
+  gap: 6px;
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.progress__dot {
-  width: 16px;
-  height: 16px;
+.mini-track__dot {
+  width: 14px;
+  height: 14px;
   border: 2px solid var(--color-primary);
   border-radius: 50%;
   background: var(--color-surface);
 }
 
-.progress__dot.is-done {
+.mini-track__dot.is-done {
   background: var(--color-primary);
 }
 
-.progress__dot.is-current {
-  width: 22px;
-  height: 22px;
-  margin-top: -3px;
-  background: var(--color-primary-soft);
-  border-width: 3px;
+.mini-track__dot.is-current {
+  border-color: var(--color-here);
 }
 
-.tool-row {
+/* ---------- Reading activity ---------- */
+
+/* Progress track: 5 steps joined by short bars. Done = indigo with a tick, current =
+   its number in a sunflower ring, later = outlined. "N of 5" says it in words. */
+.progress {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
-.tool-row__pause {
-  margin-left: auto;
+.progress-track {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-track__step {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-family: var(--font-standard);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.progress-track__step + .progress-track__step {
+  margin-left: 40px;
+}
+
+/* The bar that leads into each step: indigo up to the current step. */
+.progress-track__step + .progress-track__step::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 6px);
+  width: 28px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+
+.progress-track__step.is-done::before,
+.progress-track__step.is-current::before {
+  background: var(--color-primary);
+}
+
+.progress-track__step.is-done {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.progress-track__step.is-current {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--color-here);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.progress-track__step.is-todo {
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.progress__text {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .audio-note {
@@ -550,22 +749,44 @@ input {
   font-size: var(--fs-ui);
 }
 
+.screen--activity {
+  gap: 18px;
+}
+
+.top-bar--with-center {
+  margin-bottom: 18px;
+}
+
+.screen--activity .hint-region:empty {
+  margin-top: -18px;
+}
+
 .question {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Hear Instructions, the instruction, then Help. */
+.prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.icon-button--hear {
+  width: 52px;
+  height: 52px;
 }
 
 .question__prompt {
   font-size: var(--fs-lead);
+  font-weight: 600;
   line-height: 1.3;
-}
-
-.question__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
 }
 
 .picture {
@@ -574,18 +795,19 @@ input {
   height: auto;
 }
 
+/* 200 px on a 1024 × 768 tablet; up to 240 px when there is height to spare. */
 .question__picture {
-  max-width: 360px;
-  justify-self: center;
+  width: clamp(160px, calc(100vh - 580px), 240px);
+  height: auto;
   /* Same corner as the drawing's background (rx 28 of 200), at any size. */
   border-radius: 14%;
-  box-shadow: 0 2px 0 #dfe3e8;
 }
 
 .word-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -593,70 +815,110 @@ input {
 
 .word-choice {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .word-button {
-  flex: 1;
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 96px;
-  padding: 8px 20px;
+  width: 100%;
+  min-height: 120px;
+  padding: 8px 16px;
   border: 3px solid var(--color-border);
-  border-radius: 20px;
+  border-radius: var(--radius-word);
   background: var(--color-surface);
+  color: var(--color-text);
   font-size: var(--fs-word);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: none;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.word-button:hover {
+.word-button:hover,
+.word-button:focus-visible {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
 }
 
-.word-button[aria-disabled='true'] {
+/* Picked and not the answer: retry colours plus the word "Tried". */
+.word-button.is-tried,
+.word-button.is-tried:hover {
+  border-color: var(--color-retry-border);
+  background: var(--color-retry-bg);
+}
+
+.word-button__tried {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-retry-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+
+/* Locked after the right answer. */
+.word-button[aria-disabled='true'],
+.word-button[aria-disabled='true']:hover {
   cursor: default;
   background: var(--color-surface);
-  border-color: #c9d1db;
+  border-color: var(--color-line);
   color: var(--color-muted);
 }
 
 .word-button.is-answer,
 .word-button.is-answer:hover {
-  border-color: var(--color-success-text);
+  border: 4px solid var(--color-success-text);
   background: var(--color-success-bg);
   color: var(--color-success-text);
 }
 
 .speaker-button {
-  flex-direction: column;
-  gap: 2px;
-  min-width: 80px;
-  padding: 6px 10px;
-  font-size: var(--fs-small);
+  padding: 6px 18px;
 }
 
 /* Live regions stay in the DOM (so they announce), but take no space when empty. */
-.feedback-region:empty,
 .hint-region:empty,
 .screen-error:empty {
   margin-top: -20px;
+}
+
+/* Feedback with Next beside it after a right answer. */
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.feedback-region {
+  flex: 1 1 320px;
+}
+
+.answer-row__next {
+  margin-left: auto;
 }
 
 .feedback {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
-  border-radius: 16px;
+  padding: 16px 22px;
+  border-radius: var(--radius-big);
   font-size: var(--fs-lead);
   font-weight: 700;
 }
@@ -664,22 +926,22 @@ input {
 .feedback--correct {
   background: var(--color-success-bg);
   color: var(--color-success-text);
-  border: 2px solid #9fd0ad;
+  border: 2px solid var(--color-success-border);
 }
 
 .feedback--retry {
   background: var(--color-retry-bg);
   color: var(--color-retry-text);
-  border: 2px solid #f0d08a;
+  border: 2px solid var(--color-retry-border);
 }
 
 .explain {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px;
-  border: 2px solid #dfe3e8;
-  border-radius: 18px;
+  padding: 20px 24px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
 }
 
@@ -699,10 +961,15 @@ input {
   width: 100%;
   min-height: 56px;
   padding: 10px 14px;
-  border: 3px solid var(--color-border);
-  border-radius: 12px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-input);
   background: #ffffff;
   font-size: var(--fs-child);
+}
+
+.answer-row .explain,
+.answer-row .thanks {
+  flex: 1 1 100%;
 }
 
 .thanks {
@@ -710,22 +977,29 @@ input {
   color: var(--color-success-text);
 }
 
-.next-row {
-  display: flex;
-  justify-content: flex-end;
-}
-
 /* Pause dialog */
 
 .pause-dialog {
-  width: min(92vw, 440px);
-  padding: 32px 24px;
+  width: min(92vw, 460px);
+  padding: 36px 32px 32px;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
   text-align: center;
   font-size: var(--fs-child);
+}
+
+.pause-dialog__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .pause-dialog h2 {
@@ -734,24 +1008,36 @@ input {
 }
 
 .pause-dialog p {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
+  color: var(--color-muted);
+}
+
+.pause-dialog .btn {
+  width: 100%;
 }
 
 .pause-dialog::backdrop,
 .adult-dialog::backdrop {
-  background: rgb(20 30 45 / 0.6);
+  background: rgb(19 35 58 / 0.6);
 }
 
-/* Grown-up dialogs (sign in, settings) */
-
+/* Grown-up dialogs (Parent or Teacher, Grown-up settings): always standard size, so
+   the child's Larger text never reaches them. */
 .adult-dialog {
-  width: min(92vw, 440px);
-  padding: 24px;
+  --fs-small: 16px;
+  --fs-ui: 18px;
+  --fs-child: 18px;
+  --fs-lead: 26px;
+
+  width: min(92vw, 520px);
+  max-height: calc(100vh - 32px);
+  padding: 28px;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: var(--fs-ui);
+  font-size: 18px;
+  line-height: 1.5;
 }
 
 .adult-dialog__head {
@@ -759,30 +1045,26 @@ input {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .adult-dialog h2 {
-  font-size: var(--fs-lead);
+  font-size: 26px;
+  font-weight: 700;
   line-height: 1.2;
 }
 
-.icon-button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: 2px solid var(--color-border);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--color-text);
-  cursor: pointer;
+.adult-dialog__subtitle {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 16px;
 }
 
-.icon-button:hover {
-  background: var(--color-primary-soft);
+/* The pill submit button on grown-up forms (Sign in, Open, Unlock, Continue). */
+.btn--form {
+  min-height: 52px;
+  padding: 10px 28px;
+  font-size: 18px;
 }
 
 .dialog-form {
@@ -795,14 +1077,16 @@ input {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
   font-weight: 600;
 }
 
 .field__input {
+  width: 100%;
   min-height: 52px;
-  padding: 8px 12px;
-  border: 3px solid var(--color-border);
-  border-radius: 12px;
+  padding: 8px 14px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-input);
   background: #ffffff;
   font-weight: 400;
 }
@@ -828,46 +1112,36 @@ input {
   margin-top: -14px;
 }
 
-.dialog-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.dialog-settings__title {
-  margin: 0;
-  font-size: var(--fs-child);
-}
-
-.dialog-settings__note {
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-}
-
-/* Reading settings (text size and font) */
+/* Reading settings: each a label above a full-width pill toggle group. */
 
 .reading-settings {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  max-width: 520px;
 }
 
 .setting-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .setting-row__label {
-  min-width: 5.5em;
   font-weight: 600;
 }
 
+.setting-row .toggle-group {
+  display: flex;
+}
+
+.setting-row .toggle-group__option {
+  flex: 1;
+}
+
 .setting-row__note {
-  margin-top: -6px;
   color: var(--color-muted);
-  font-size: var(--fs-small);
+  font-size: 16px;
 }
 
 /* ---------- Summary ---------- */
@@ -876,18 +1150,24 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 120px;
-  height: 120px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
   background: #fff2c2;
   color: #b07800;
 }
 
+.section-title {
+  font-size: var(--fs-child);
+  font-weight: 600;
+}
+
+/* "Words you read": small picture cards, the word under each. */
 .read-words {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -897,31 +1177,551 @@ input {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 8px;
+  width: 132px;
+  padding: 10px 10px 12px;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-word);
+  background: var(--color-surface);
+}
+
+.read-words__panel {
+  display: block;
+  width: 100px;
+}
+
+.read-words__panel .picture {
+  border-radius: 14%;
+}
+
+.read-words__word {
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.screen--summary .button-row {
+  margin-top: 8px;
+}
+
+/* ---------- Grown-up area: shell (side menu + main) ---------- */
+
+/* Grown-up screens use the full width: the side menu on the left, the page on the
+   right. Always standard size (the app root carries the standard look here). */
+.app--grown-up {
+  max-width: none;
+  padding: 0;
+  font-size: 18px;
+}
+
+.grown-up {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* The password gate shows in place of a grown-up screen, without the side menu. */
+.app--grown-up > .screen--center {
+  padding: 48px 24px;
+}
+
+.side-menu {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 24px;
+  width: 264px;
+  height: 100vh;
+  padding: 28px 20px;
+  border-right: 2px solid var(--color-line);
+  background: var(--color-surface);
+  overflow-y: auto;
+}
+
+.side-menu__name {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.side-menu__who {
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+.side-menu__links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side-menu__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.side-menu__link:hover {
+  background: var(--color-surface-alt);
+}
+
+.side-menu__link[aria-current='page'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.side-menu__back {
+  margin-top: auto;
+}
+
+.grown-up__main {
+  flex: 1;
+  min-width: 0;
+  gap: 24px;
+  padding: 36px 48px 48px;
+  font-size: 18px;
+}
+
+.grown-up__main .screen-heading {
+  font-size: 36px;
+}
+
+.grown-up__section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  scroll-margin-top: 24px;
+}
+
+.grown-up__main section[id] {
+  scroll-margin-top: 24px;
+}
+
+.page-head__note,
+.muted {
+  color: var(--color-muted);
+}
+
+/* Below 900 px the side menu becomes a bar across the top, its links wrapping. */
+@media (max-width: 900px) {
+  .grown-up {
+    flex-direction: column;
+  }
+
+  .side-menu {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    width: auto;
+    height: auto;
+    padding: 16px 20px;
+    border-right: 0;
+    border-bottom: 2px solid var(--color-line);
+  }
+
+  .side-menu__links {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .side-menu__back {
+    margin-top: 0;
+  }
+
+  .grown-up__main {
+    padding: 24px 20px 40px;
+  }
+}
+
+/* A button that reads as a link: the child's name in the Children table. */
+.link-button {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.back-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
   gap: 6px;
-  width: 104px;
-  font-size: var(--fs-child);
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--small {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+/* Grown-up tables: white, 18 px corners, row lines, muted header row. */
+.data-table {
+  width: 100%;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  font-size: 18px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.data-table thead th {
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.data-table__actions {
+  text-align: right;
+}
+
+.children-table tbody th {
+  font-size: 22px;
+}
+
+/* Tricky words as retry-coloured pills. */
+.word-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  border: 2px solid var(--color-retry-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-retry-bg);
+  color: var(--color-retry-text);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.word-pills__more {
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+/* Two white panels side by side (Add a child, Playing on this device). */
+.panel-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 700px) {
+  .children-table thead {
+    display: none;
+  }
+
+  .children-table,
+  .children-table tbody,
+  .children-table tr,
+  .children-table th,
+  .children-table td {
+    display: block;
+  }
+
+  .children-table td,
+  .children-table th {
+    border-bottom: 0;
+    padding: 6px 16px;
+  }
+
+  .children-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .data-table__actions {
+    text-align: left;
+  }
+}
+
+/* ---------- Grown-up area: a child's report ---------- */
+
+.page-head--split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 2px solid var(--color-line);
+}
+
+.tabs__tab {
+  min-height: 48px;
+  margin-bottom: -2px;
+  padding: 8px 20px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  color: var(--color-text);
+}
+
+.tabs__tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.report-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.report-panel[hidden] {
+  display: none;
+}
+
+/* The word-by-round grid. It fits 1280 wide; narrower, it scrolls inside its panel. */
+.word-grid-wrap {
+  overflow-x: auto;
+}
+
+.word-grid th,
+.word-grid td {
+  white-space: nowrap;
+}
+
+.word-grid thead th {
+  text-align: center;
+}
+
+.word-grid thead th:first-child,
+.word-grid thead th:last-child {
+  text-align: left;
+}
+
+.word-grid td {
+  text-align: center;
+}
+
+.word-grid td:last-child {
+  text-align: left;
+}
+
+.word-grid__word {
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: 0.06em;
 }
 
-.read-words__item .picture {
-  width: 88px;
-  height: 88px;
+.word-grid__round {
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
 }
 
-/* ---------- Parent / teacher ---------- */
+.word-grid thead .word-grid__chosen {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
 
-.screen--parent {
-  font-size: var(--fs-ui);
+.word-grid__overall--tricky {
+  color: var(--color-retry-text);
+}
+
+.word-grid__overall--worst {
+  font-weight: 700;
+}
+
+.word-grid__overall--first {
+  color: var(--color-success-text);
+}
+
+.result-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 132px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.result-pill--first {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.result-pill--more {
+  border-color: var(--color-retry-border);
+  background: var(--color-retry-bg);
+  color: var(--color-retry-text);
+}
+
+.result-pill--none {
+  color: var(--color-muted);
+}
+
+/* Narrower screens: smaller pills and cells, Overall may wrap, so the grid fits. */
+@media (max-width: 1100px) {
+  .word-grid th,
+  .word-grid td {
+    padding: 10px 8px;
+  }
+
+  .word-grid td:last-child {
+    white-space: normal;
+  }
+
+  .word-grid__word {
+    font-size: 22px;
+  }
+
+  .result-pill {
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
+/* One round, word by word: a row of cards. */
+.report-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-detail .panel__title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.word-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  font-size: 16px;
+}
+
+.word-card--first {
+  border-color: var(--color-success-border);
+}
+
+.word-card--more {
+  border-color: var(--color-retry-border);
+}
+
+.word-card__word {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.word-card__result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.word-card--first .word-card__result {
+  color: var(--color-success-text);
+}
+
+.word-card--more .word-card__result {
+  color: var(--color-retry-text);
+}
+
+.word-card__explanation {
+  font-style: italic;
+}
+
+/* ---------- Grown-up panels ---------- */
+
+/* Buttons in a panel keep their own width instead of stretching across it. */
+.panel > .btn,
+.confirm > .btn {
+  align-self: flex-start;
 }
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
-  border: 2px solid #dfe3e8;
-  border-radius: 18px;
+  padding: 24px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
 }
 
@@ -935,6 +1735,7 @@ input {
   align-items: center;
   gap: 10px;
   font-size: var(--fs-child);
+  font-weight: 600;
 }
 
 .panel__note {
@@ -973,11 +1774,21 @@ input {
   list-style: none;
 }
 
+.practice-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
 .practice-list li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.practice-list li span {
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 .practice-list__word {
@@ -991,9 +1802,9 @@ input {
   gap: 8px 14px;
   width: 100%;
   min-height: 56px;
-  padding: 12px 16px;
+  padding: 12px 18px;
   border: 2px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   font-size: var(--fs-ui);
   text-align: left;
@@ -1023,7 +1834,7 @@ input {
 
 .table-wrap {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--radius-input);
 }
 
 .detail-table {
@@ -1035,28 +1846,19 @@ input {
 .detail-table th,
 .detail-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid #dfe3e8;
+  border-bottom: 1px solid var(--color-line);
   text-align: left;
   vertical-align: top;
 }
 
 .detail-table thead th {
-  background: #f0f2f5;
+  background: var(--color-surface-alt);
   white-space: nowrap;
 }
 
 .detail-table__word {
   font-size: var(--fs-ui);
   letter-spacing: 0.06em;
-}
-
-.practice-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  font-weight: 700;
-  color: var(--color-retry-text);
 }
 
 .confirm {
@@ -1132,8 +1934,8 @@ input {
   max-width: 640px;
   margin-top: 32px;
   padding: 16px 20px;
-  border: 2px solid #dfe3e8;
-  border-radius: 18px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   font-family: var(--font-standard);
   font-size: 24px;
@@ -1143,8 +1945,8 @@ input {
 .task-card__toggle {
   min-height: 48px;
   padding: 8px 18px;
-  border: 3px solid var(--color-border);
-  border-radius: 14px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   font-weight: 600;
   line-height: 1.2;
@@ -1152,39 +1954,111 @@ input {
   touch-action: manipulation;
 }
 
-/* ---------- Usability test: facilitator console and results ---------- */
+/* ---------- Facilitator console (V2) ---------- */
+
+/* The console and Session results inside the grown-up shell: white panels, pill
+   buttons, muted secondary text. Nothing scrolls sideways except the task results
+   table, whose region says so ("Task results, scrolls sideways"). Breakpoints follow
+   the shell: the side menu takes 264 px above 900 px, and becomes a top bar below. */
 
 /* Status lines inside panels take no space until they have something to say. */
 .facilitator .panel .status:empty {
   display: none;
 }
 
+.facilitator__task {
+  gap: 20px;
+}
+
+.facilitator__task-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .facilitator__scenario {
-  padding: 12px 16px;
+  padding: 14px 18px;
   border-left: 6px solid var(--color-primary);
-  border-radius: 8px;
+  border-radius: var(--radius-input);
   background: var(--color-primary-soft);
 }
 
+/* Time on task, the tester's screen and the signal as three tiles. Each <dt>/<dd>
+   pair is wrapped in a <div>, so the <dd> still follows its <dt>. */
 .facilitator__facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
   margin: 0;
 }
 
-.facilitator__facts dt {
+.facilitator__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface-alt);
+  overflow-wrap: anywhere;
+}
+
+.facilitator__fact dt {
+  color: var(--color-muted);
+  font-size: 16px;
   font-weight: 600;
 }
 
-.facilitator__facts dd {
+.facilitator__fact dd {
   margin: 0;
 }
 
 .facilitator__timer {
-  font-size: var(--fs-child);
+  font-size: 28px;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+/* Start Task, then the Outcome group, then Next Task, each divided by a line. */
+.facilitator__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 2px solid var(--color-line);
+}
+
+.facilitator__outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.facilitator__label {
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Before Start Task the outcome buttons are disabled: muted (the disabled tokens,
+   from .btn:disabled) with a dashed edge, so they read as "not yet" rather than
+   broken. The helper text under them is the group's description. */
+.facilitator__outcome--waiting .btn:disabled {
+  border-style: dashed;
+  cursor: default;
+}
+
+.facilitator__help {
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+.facilitator__next {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
 }
 
 /* The chosen outcome. */
@@ -1195,14 +2069,82 @@ input {
 }
 
 .facilitator .btn[aria-pressed='true']:disabled {
-  border-color: #b8c1cc;
-  background: #eceff3;
-  color: #5b6573;
+  border-color: var(--color-disabled-border);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+}
+
+/* Add a note and Notes so far side by side when there is room (1280 wide), stacked
+   on a tablet. min() keeps a column from ever being wider than the page. */
+.facilitator__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+/* End Session and New Tester Reset ask first, in a soft warning box. */
+.facilitator .confirm {
+  padding: 16px 18px;
+  border: 2px solid var(--color-retry-border);
+  border-radius: var(--radius-input);
+  background: var(--color-retry-bg);
+}
+
+.facilitator__divider {
+  margin: 4px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+/* Session results: the shared .data-table look inside the sideways-scrolling region. */
+.facilitator .table-wrap {
+  border-radius: var(--radius-panel);
+}
+
+.facilitator__results th,
+.facilitator__results td {
+  vertical-align: top;
+}
+
+.facilitator__result {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 12px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.facilitator__result--completed_unaided {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.facilitator__result--completed_with_hesitation {
+  border-color: var(--color-retry-border);
+  background: var(--color-retry-bg);
+  color: var(--color-retry-text);
+}
+
+.facilitator__result--failed {
+  border-color: var(--color-danger);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.facilitator__time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .facilitator__cell-notes {
   margin: 0;
   padding-left: 1.2em;
+  font-size: 16px;
 }
 
 /* The session being shown, in Past sessions. */
@@ -1241,7 +2183,7 @@ input {
 .severity-picker__options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .severity-picker__option {
@@ -1251,7 +2193,7 @@ input {
   min-height: 48px;
   padding: 6px 16px;
   border: 2px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   cursor: pointer;
 }
@@ -1259,6 +2201,7 @@ input {
 .severity-picker__option:has(input:checked) {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
   font-weight: 600;
 }
 
@@ -1279,58 +2222,109 @@ input {
 }
 
 .note-list li {
-  padding: 10px 14px;
-  border: 2px solid #dfe3e8;
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
 }
 
 .note-list__meta {
   color: var(--color-muted);
-  font-size: var(--fs-small);
+  font-size: 16px;
 }
 
-@media (max-width: 560px) {
+/* Side menu present but the page is narrow (901-1100 px): two tiles, the signal
+   below them across the full width. */
+@media (min-width: 901px) and (max-width: 1100px) {
   .facilitator__facts {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .facilitator__facts dd + dt {
-    margin-top: 6px;
+  .facilitator__fact--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones, or 200% zoom: one tile per row. */
+@media (max-width: 700px) {
+  .facilitator__facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 700px) {
-  .question__body {
+/* The round's top bar: the track moves to its own row when the bar is narrow. */
+@media (max-width: 900px) {
+  .top-bar--with-center {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'start end'
+      'center center'
+      'tip tip';
+    row-gap: 12px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .app[data-text-size='large'] .top-bar--with-center,
+  .app[data-font='dyslexic'] .top-bar--with-center {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'start end'
+      'center center'
+      'tip tip';
+    row-gap: 12px;
+  }
+}
+
+/* Narrow, or Larger text on a narrow tablet: the words stack as full-width cards,
+   each with its Hear pill on the right. */
+@media (max-width: 600px) {
+  .word-list {
     grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .word-choice {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .word-button {
+    min-height: 96px;
   }
 
   .question__picture {
-    max-width: 260px;
+    width: 160px;
+  }
+}
+
+@media (max-width: 800px) {
+  .app[data-text-size='large'] .word-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .app[data-text-size='large'] .word-choice {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .app[data-text-size='large'] .question__picture {
+    width: 160px;
   }
 }
 
 @media (max-width: 560px) {
-  .top-bar {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'back help'
-      'size size'
-      'tip tip';
-  }
-
-  .top-bar__middle {
-    justify-self: center;
-  }
-
   .app {
     --fs-word: calc(40px * var(--scale));
     --fs-h1: calc(32px * var(--scale));
-  }
-
-  .tool-row__pause {
-    margin-left: 0;
+    padding: 16px 16px 40px;
   }
 }
 

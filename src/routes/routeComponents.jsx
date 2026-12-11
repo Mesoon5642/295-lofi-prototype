@@ -30,19 +30,19 @@ import {
   sendTestSessionAction,
   startTestSession,
 } from '../api/testing.js'
+import GrownUpShell from '../components/GrownUpShell.jsx'
 import TaskCard from '../components/TaskCard.jsx'
 import { SettingsContext } from '../components/settingsContext.js'
 import { DEFAULT_SETTINGS } from '../content/settings.js'
 import { deriveSignals, getCurrentTask } from '../game/index.js'
 import ActivityScreen from '../screens/ActivityScreen.jsx'
-import ChooseActivityScreen from '../screens/ChooseActivityScreen.jsx'
 import FacilitatorScreen from '../screens/FacilitatorScreen.jsx'
 import GrownUpGateScreen from '../screens/GrownUpGateScreen.jsx'
+import HomeScreen from '../screens/HomeScreen.jsx'
 import ParentHomeScreen from '../screens/ParentHomeScreen.jsx'
 import ParentScreen from '../screens/ParentScreen.jsx'
 import PlayersScreen from '../screens/PlayersScreen.jsx'
 import SignInScreen from '../screens/SignInScreen.jsx'
-import StartScreen from '../screens/StartScreen.jsx'
 import SummaryScreen from '../screens/SummaryScreen.jsx'
 
 const SERVER_TROUBLE = 'We couldn’t reach the game server. Please try again.'
@@ -51,6 +51,11 @@ const STANDARD_LOOK = { textSize: 'standard', font: 'standard' }
 // Only move focus to headings after the first navigation, not on page load.
 function useFocusHeading() {
   return useLocation().key !== 'default'
+}
+
+// The grown-up area with the side menu (Who's playing? stays a centred screen).
+function isShellPath(pathname) {
+  return pathname.startsWith('/parent') || pathname.startsWith('/facilitator')
 }
 
 function isGrownUpPath(pathname) {
@@ -114,16 +119,21 @@ function useSignOut() {
 
 // While a child screen is showing, the child's settings apply (text size, font, and
 // the SettingsContext the child screens read). Grown-up screens always look standard.
-function ChildLook({ child, busy }) {
+function ChildLook({ child, busy, shell }) {
   const [settings, updateSettings] = useChildSettings(child)
   const settingsValue = useMemo(
-    () => ({ childId: child?.id ?? null, settings, updateSettings }),
+    () => ({ childId: child?.id ?? null, childName: child?.name ?? null, settings, updateSettings }),
     [child, settings, updateSettings],
   )
   const look = child ? settings : STANDARD_LOOK
   return (
     <SettingsContext value={settingsValue}>
-      <div className="app" data-text-size={look.textSize} data-font={look.font} aria-busy={busy || undefined}>
+      <div
+        className={`app${shell ? ' app--grown-up' : ''}`}
+        data-text-size={look.textSize}
+        data-font={look.font}
+        aria-busy={busy || undefined}
+      >
         <Outlet />
       </div>
     </SettingsContext>
@@ -151,7 +161,14 @@ export function AppLayout() {
     if (!pathname.startsWith('/facilitator')) logTestEvent({ type: 'route', path: pathname })
   }, [pathname])
 
-  return <ChildLook key={child?.id ?? 'grown-up'} child={child} busy={navigation.state !== 'idle'} />
+  return (
+    <ChildLook
+      key={child?.id ?? 'grown-up'}
+      child={child}
+      busy={navigation.state !== 'idle'}
+      shell={isShellPath(pathname)}
+    />
+  )
 }
 
 const NO_TEST_SESSION = { active: false }
@@ -271,7 +288,35 @@ export function SignInRoute() {
   )
 }
 
-// Grown-up screens: each shows the password gate when its unlock has timed out.
+// Grown-up screens: each shows the password gate when its unlock has timed out, and
+// sits inside GrownUpShell otherwise.
+
+// The shell's side menu: who is signed in, the child playing here, and the way back.
+function Shell({ current, children }) {
+  const { session } = useRouteLoaderData('root')
+  const navigate = useNavigate()
+  const playing = session.children.find((child) => child.id === session.activeChildId) ?? null
+  return (
+    <GrownUpShell
+      username={session.adult.username}
+      current={current}
+      playingName={playing?.name ?? null}
+      onBack={() => navigate(playing ? '/' : '/players')}
+    >
+      {children}
+    </GrownUpShell>
+  )
+}
+
+// /parent#testing etc. scroll to that section; no hash means Children.
+function useSectionHash() {
+  const { hash } = useLocation()
+  const section = hash.slice(1) || 'children'
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash])
+  return section
+}
 
 function Gate({ session }) {
   const revalidator = useRevalidator()
@@ -322,45 +367,52 @@ export function ParentHomeRoute() {
   // ?startTest=1&label=… comes from the facilitator's New Tester Reset.
   const [searchParams] = useSearchParams()
   const startOpen = searchParams.get('startTest') === '1'
+  const section = useSectionHash()
   if (data.locked) return <Gate session={data.session} />
 
   return (
-    <ParentHomeScreen
-      username={data.session.adult.username}
-      profiles={data.profiles}
-      onOpenChild={(childId) => navigate(`/parent/${childId}`)}
-      onAddChild={async (name) => {
-        await createChild(name)
-        await revalidator.revalidate()
-      }}
-      onChoosePlayer={() => navigate('/players')}
-      onReset={async () => {
-        await resetDemoData()
-        await revalidator.revalidate()
-      }}
-      onSignOut={handleSignOut}
-      onBack={() => navigate(data.session.activeChildId ? '/' : '/players')}
-      focusHeading={focusHeading}
-      testSessions={data.testSessions}
-      onStartTestSession={async (details) => {
-        try {
-          await startTestSession(details)
-        } catch (error) {
-          // Another session is running: reload so the form can name it and end it.
-          if (error instanceof ApiError && error.status === 409) await revalidator.revalidate()
-          throw error
-        }
-        navigate('/players')
-      }}
-      onEndTestSession={async (id) => {
-        await endTestSession(id)
-        await revalidator.revalidate()
-      }}
-      onOpenFacilitator={() => navigate('/facilitator')}
-      onOpenTestSession={(id) => navigate(`/facilitator?session=${encodeURIComponent(id)}`)}
-      startOpen={startOpen}
-      initialTesterLabel={(startOpen && searchParams.get('label')) || undefined}
-    />
+    <Shell current={section}>
+      <ParentHomeScreen
+        username={data.session.adult.username}
+        profiles={data.profiles}
+        onOpenChild={(childId) => navigate(`/parent/${childId}`)}
+        onAddChild={async (name) => {
+          await createChild(name)
+          await revalidator.revalidate()
+        }}
+        onChoosePlayer={() => navigate('/players')}
+        onReset={async () => {
+          await resetDemoData()
+          await revalidator.revalidate()
+        }}
+        onSignOut={handleSignOut}
+        onLetPlay={async (childId) => {
+          await selectChild(childId)
+          navigate('/')
+        }}
+        playingName={data.session.children.find((c) => c.id === data.session.activeChildId)?.name ?? null}
+        focusHeading={focusHeading}
+        testSessions={data.testSessions}
+        onStartTestSession={async (details) => {
+          try {
+            await startTestSession(details)
+          } catch (error) {
+            // Another session is running: reload so the form can name it and end it.
+            if (error instanceof ApiError && error.status === 409) await revalidator.revalidate()
+            throw error
+          }
+          navigate('/players')
+        }}
+        onEndTestSession={async (id) => {
+          await endTestSession(id)
+          await revalidator.revalidate()
+        }}
+        onOpenFacilitator={() => navigate('/facilitator')}
+        onOpenTestSession={(id) => navigate(`/facilitator?session=${encodeURIComponent(id)}`)}
+        startOpen={startOpen}
+        initialTesterLabel={(startOpen && searchParams.get('label')) || undefined}
+      />
+    </Shell>
   )
 }
 
@@ -368,16 +420,21 @@ function ParentChildResults({ child, rounds }) {
   const navigate = useNavigate()
   const focusHeading = useFocusHeading()
   const [settings, updateSettings] = useChildSettings(child)
+  const [searchParams, setSearchParams] = useSearchParams()
   return (
-    <ParentScreen
-      child={child}
-      rounds={rounds}
-      settings={settings}
-      onSettingsChange={updateSettings}
-      onOpenRound={(roundId) => logTestEvent({ type: 'signal', signal: 'round-detail-opened', roundId })}
-      onBack={() => navigate('/parent')}
-      focusHeading={focusHeading}
-    />
+    <Shell current="children">
+      <ParentScreen
+        child={child}
+        rounds={rounds}
+        settings={settings}
+        onSettingsChange={updateSettings}
+        roundId={searchParams.get('round')}
+        onChooseRound={(roundId) => setSearchParams({ round: roundId }, { preventScrollReset: true })}
+        onOpenRound={(roundId) => logTestEvent({ type: 'signal', signal: 'round-detail-opened', roundId })}
+        onBack={() => navigate('/parent')}
+        focusHeading={focusHeading}
+      />
+    </Shell>
   )
 }
 
@@ -423,31 +480,32 @@ function FacilitatorConsole({ testSession, pastSessions, rounds, childSettings, 
   const sessionId = testSession?.id ?? null
 
   return (
-    <FacilitatorScreen
-      key={`${sessionId}:${testSession?.status}`}
-      testSession={testSession}
-      pastSessions={pastSessions}
-      signals={signals}
-      childName={childName}
-      now={now}
-      onAction={async (action) => {
-        await sendTestSessionAction(sessionId, action)
-        setNow(nowIso())
-        await revalidate()
-      }}
-      onEnd={async () => {
-        await endTestSession(sessionId)
-        // Without ?session= the console shows the active session, and this one has ended.
-        await navigate(`/facilitator?session=${encodeURIComponent(sessionId)}`, { replace: true })
-      }}
-      onNewTester={async () => {
-        const { nextLabel } = await newTesterReset(sessionId)
-        await navigate(`/parent?startTest=1&label=${encodeURIComponent(nextLabel)}`)
-      }}
-      onOpenSession={(id) => navigate(`/facilitator?session=${encodeURIComponent(id)}`)}
-      onBack={() => navigate('/parent')}
-      focusHeading={focusHeading}
-    />
+    <Shell current="testing">
+      <FacilitatorScreen
+        key={`${sessionId}:${testSession?.status}`}
+        testSession={testSession}
+        pastSessions={pastSessions}
+        signals={signals}
+        childName={childName}
+        now={now}
+        onAction={async (action) => {
+          await sendTestSessionAction(sessionId, action)
+          setNow(nowIso())
+          await revalidate()
+        }}
+        onEnd={async () => {
+          await endTestSession(sessionId)
+          // Without ?session= the console shows the active session, and this one has ended.
+          await navigate(`/facilitator?session=${encodeURIComponent(sessionId)}`, { replace: true })
+        }}
+        onNewTester={async () => {
+          const { nextLabel } = await newTesterReset(sessionId)
+          await navigate(`/parent?startTest=1&label=${encodeURIComponent(nextLabel)}`)
+        }}
+        onOpenSession={(id) => navigate(`/facilitator?session=${encodeURIComponent(id)}`)}
+        focusHeading={focusHeading}
+      />
+    </Shell>
   )
 }
 
@@ -467,36 +525,21 @@ export function FacilitatorRoute() {
 
 // Child screens
 
-export function StartRoute() {
+export function HomeRoute() {
   const { child } = useRouteLoaderData('child')
-  const navigate = useNavigate()
-  const focusHeading = useFocusHeading()
-  return (
-    <StartScreen
-      childName={child.name}
-      onPlay={() => navigate('/games')}
-      onParent={() => navigate('/parent')}
-      focusHeading={focusHeading}
-    />
-  )
-}
-
-export function ChooseRoute() {
-  const { child } = useRouteLoaderData('child')
-  const { trickyWords, inProgress } = useLoaderData()
+  const { trickyWords, progress } = useLoaderData()
   const navigate = useNavigate()
   const focusHeading = useFocusHeading()
   const { start, starting, error } = useStartRound(child.id)
   return (
-    <ChooseActivityScreen
-      inProgress={Object.fromEntries(
-        Object.entries(inProgress).map(([activityId, id]) => [activityId, id !== null]),
-      )}
+    <HomeScreen
+      childName={child.name}
+      progress={progress}
       practiceWords={trickyWords}
       onStart={start}
       starting={starting}
       error={error}
-      onBack={() => navigate('/')}
+      onGrownUps={() => navigate('/parent')}
       focusHeading={focusHeading}
     />
   )
@@ -520,7 +563,7 @@ export function PlayRoute() {
     <ActivityScreen
       key={round.id}
       initialRound={round}
-      onBack={() => navigate('/games')}
+      onBack={() => navigate('/')}
       onComplete={handleComplete}
       focusHeading={focusHeading}
     />

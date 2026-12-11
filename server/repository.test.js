@@ -33,6 +33,7 @@ import {
   getRounds,
   getTestSession,
   getTrickyWords,
+  listChildren,
   listTestSessions,
   listWords,
   logTestSessionEvent,
@@ -368,14 +369,86 @@ describe('applyRoundAction', () => {
   })
 })
 
+describe('listChildren', () => {
+  // A finished copy of the newest sample round on 2026-10-<day>, where only the
+  // `tricky` words took more than one try.
+  function completedRound(day, tricky = [], status = 'completed') {
+    const { id: _sampleId, ...sample } = SEED_ROUNDS[2]
+    return {
+      ...sample,
+      _id: `round-day-${day}`,
+      isSample: false,
+      status,
+      startedAt: `2026-10-${day}T09:00:00.000Z`,
+      completedAt: status === 'completed' ? `2026-10-${day}T09:05:00.000Z` : null,
+      questions: sample.questions.map((q) => {
+        const wrong = q.options.find((word) => word !== q.target)
+        return tricky.includes(q.target)
+          ? { ...q, attempts: 2, selections: [wrong, q.target] }
+          : { ...q, attempts: 1, selections: [q.target] }
+      }),
+    }
+  }
+
+  it('summarizes each child, with the top 3 practice words from the sample rounds', async () => {
+    await ChildProfile.create({ _id: 'child-sam', name: 'Sam' })
+    expect(SEED_TRICKY).toHaveLength(3)
+    expect(await listChildren([CHILD_ID, 'child-sam', 'child-nobody'])).toEqual([
+      {
+        id: CHILD_ID,
+        name: 'Alex',
+        completedRounds: 3,
+        lastPlayedAt: SEED_ROUNDS[2].completedAt,
+        practiceWords: SEED_TRICKY,
+      },
+      { id: 'child-sam', name: 'Sam', completedRounds: 0, lastPlayedAt: null, practiceWords: [] },
+    ])
+  })
+
+  it('only looks at the 5 newest completed rounds and keeps words no longer in the list', async () => {
+    const practiceWords = async () => (await listChildren([CHILD_ID]))[0].practiceWords
+    // Newest first, the window is two new rounds and all three samples:
+    // hat 3, sun 2, cat 1, dog 1.
+    await Round.insertMany([completedRound(21, ['sun']), completedRound(22, ['sun'])])
+    expect(await practiceWords()).toEqual(['hat', 'sun', 'cat'])
+
+    // A third new round pushes sample-round-1 (cat, hat) out: sun 3, hat 2, dog 1.
+    // In-progress rounds never count.
+    await Round.insertMany([
+      completedRound(23, ['sun']),
+      completedRound(24, ['cat', 'bus'], 'in_progress'),
+    ])
+    expect(await practiceWords()).toEqual(['sun', 'hat', 'dog'])
+    expect((await listChildren([CHILD_ID]))[0].completedRounds).toBe(6)
+
+    await Word.deleteOne({ _id: 'sun' })
+    expect(await practiceWords()).toEqual(['sun', 'hat', 'dog'])
+  })
+})
+
 describe('getGames and getRounds', () => {
   it('reports tricky words and each game’s in-progress round', async () => {
     expect(await getGames(CHILD_ID)).toEqual({
       trickyWords: SEED_TRICKY,
       inProgress: { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null },
+      progress: { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null },
     })
     const { round } = await start()
     expect((await getGames(CHILD_ID)).inProgress[MATCH_THE_WORD.id]).toBe(round.id)
+    expect((await getGames(CHILD_ID)).progress[MATCH_THE_WORD.id]).toEqual({ current: 1, total: 5 })
+  })
+
+  it('reports the word the child is on in each in-progress round', async () => {
+    const { round } = await start()
+    const target = round.questions[0].target
+    await applyRoundAction(round.id, { type: 'SELECT', word: target })
+    await applyRoundAction(round.id, { type: 'NEXT' })
+
+    const games = await getGames(CHILD_ID)
+    expect(games.progress).toEqual({
+      [MATCH_THE_WORD.id]: { current: 2, total: 5 },
+      [PRACTICE_TRICKY_WORDS.id]: null,
+    })
   })
 
   it('only counts tricky words still in the word list', async () => {

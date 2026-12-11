@@ -114,7 +114,7 @@ export async function facilitatorLoader({ request }) {
 
 const NO_TEST_SESSION = { active: false }
 
-// Child screens (Start, Choose a game, Play, Summary) all sit under this loader. It
+// Child screens (Home, Play, Summary) all sit under this loader. It
 // finds the child playing on this device; with none picked yet, the grown-up picks one.
 // It also reads the usability test session for the task card; any failure there just
 // means no session, so it never stops the child's game.
@@ -129,7 +129,8 @@ export async function childLoader() {
   return { child, testSession }
 }
 
-export async function chooseLoader() {
+// The child's home: tricky words, and each game's in-progress round and place in it.
+export async function homeLoader() {
   await whenSaved()
   const session = await loadSession()
   if (!session?.activeChildId) return redirect('/players')
@@ -149,14 +150,14 @@ async function loadRoundOrRedirect(roundId) {
 
 export async function playLoader({ params }) {
   const round = await loadRoundOrRedirect(params.roundId)
-  if (!round) return redirect('/games')
+  if (!round) return redirect('/')
   if (round.status === 'completed') return redirect(`/summary/${round.id}`)
   return { round }
 }
 
 export async function summaryLoader({ params }) {
   const round = await loadRoundOrRedirect(params.roundId)
-  if (!round) return redirect('/games')
+  if (!round) return redirect('/')
   if (round.status !== 'completed') return redirect(`/play/${round.id}`)
   return { round }
 }

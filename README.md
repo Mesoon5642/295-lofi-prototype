@@ -33,7 +33,7 @@ npm run dev
 
 On first start the API writes the demo data into the database: the word list and its pictures, child profile **Alex**, the grown-up account **`admin` / `admin`**, and three sample rounds. After that, data persists between restarts in `.data/mongo/` (git-ignored).
 
-Open http://localhost:5173 and **sign in as `admin` / `admin`**. Next comes **Who's playing?**: pick a child to hand the device to them, add a child, or open the parent/teacher view. The sign-in lasts 30 days or until someone signs out. The chosen child keeps playing on that device until a grown-up switches player.
+Open http://localhost:5173 and **sign in as `admin` / `admin`**. Next comes **Who's playing?**: pick a child to hand the device to them, add a child, or open the grown-up area (**Parent or teacher view**). The sign-in lasts 30 days or until someone signs out. The chosen child keeps playing on that device until a grown-up switches player.
 
 To run the two halves separately (e.g. in two terminals): `npm run dev:server` and `npm run dev:web`.
 
@@ -89,7 +89,7 @@ Looking at the data:
 - The embedded database only runs while the API runs, on a random port. Its connection string isn't printed, so the easiest way to inspect it is to point `MONGODB_URI` at a real MongoDB instead.
 
 Resetting:
-- **Reset Demo Data** (in the parent/teacher view) or `POST /api/demo/reset` removes the rounds of the signed-in grown-up's children and restores the sample rounds. Child profiles and settings are kept, and other grown-ups' children aren't touched.
+- **Reset Demo Data** (in the grown-up area's Demo data section) or `POST /api/demo/reset` removes the rounds of the signed-in grown-up's children and restores the sample rounds. Child profiles and settings are kept, and other grown-ups' children aren't touched.
 - `npm run db:seed` wipes everything, settings and accounts included, and writes the demo data again. **Stop the API first** when using the embedded database, because only one process can open `.data/mongo` at a time.
 - To start completely fresh, stop the API and delete `.data/`.
 - On every start the API fills in any collection that is empty (images, words, or profiles and accounts). An older database therefore picks up the word list and pictures without losing its rounds.
@@ -161,21 +161,21 @@ The API endpoints, data shapes, and module contracts are in [docs/ARCHITECTURE.m
 ## Demo scenarios
 
 0. **Sign in and pick a player:** open the app → sign in as `admin` / `admin` (a wrong password shows an error) → **Who's playing?** → add a child (e.g. "Sam") → pick **Alex**.
-1. **Independent practice:** Play → Match the Word → Start → answer all five → "You finished 5 words!"
+1. **Independent practice:** on Alex's home ("Hi, Alex!") → the **Match the Word** card → Start → answer all five → "You finished 5 words!"
 2. **Using support:** choose a wrong word ("Let's try again") → Help (shows the first-letter hint) → a word's Hear button → choose the right word → Pause / Continue → Next. (The "Tell us how you chose" note is off by default; turn on **Ask how they chose** in Settings to try it.)
-3. **Tricky words:** Play → on the **Tricky Words** card press Hear to hear what it is → Start. The round only uses words that took more than one try in Alex's recent rounds.
-4. **Resume:** start a round, answer two words, refresh the page. The round reloads from the database where you left off.
-5. **Adult review:** Home → Parent or Teacher (top-left of the top bar) → enter the password `admin` → the overview lists every child with their finished rounds → View results for Alex → open the newest round → check attempts, help and audio use, and the note. Go Back to the child's screens and the password is asked again next time.
-6. **Results per child:** in the parent/teacher view → Choose who's playing → pick Sam → play a round. Sam has no Tricky Words card yet, and Sam's round shows only under Sam's results.
-7. **Sign out:** parent/teacher view → This device → Sign out. The app returns to the sign-in screen.
+3. **Tricky words:** on the home's **Tricky Words** card press Hear to hear what it is → Start. The round only uses words that took more than one try in Alex's recent rounds.
+4. **Resume:** start a round, answer two words, refresh the page. The round reloads from the database where you left off. Press Home: the Match the Word card says "Word 3 of 5" and offers Keep going.
+5. **Adult review:** Home → **Grown-ups** (top-right of the home) → enter the password `admin` → the Children table lists every child with their finished rounds and words to practice → open Alex's report → the Progress tab shows each word round by round, and the newest round word by word (tries, choices, help and audio, and the note); pick another round from a column header or the All rounds tab. Go back to the child's screens ("Back to Alex's games") and the password is asked again next time.
+6. **Results per child:** in the grown-up area → Switch player → pick Sam → play a round. Sam has no Tricky Words card yet, and Sam's round shows only in Sam's report.
+7. **Sign out:** grown-up area → This device → Sign out. The app returns to the sign-in screen.
 
-**Reset Demo Data** (in the parent/teacher view) removes your children's rounds and restores the three "Sample data" rounds.
+**Reset Demo Data** (grown-up area → Demo data) removes your children's rounds and restores the three "Sample data" rounds.
 
 ## Usability test mode
 
 For task-based usability sessions with a think-aloud tester and a facilitator who observes without helping. The facilitator's script and checklists are in [REVIEW_PLAN.md](REVIEW_PLAN.md).
 
-1. **Start a session:** parent/teacher view → **Usability testing** → **Start Usability Test** → enter a tester label (e.g. "Tester 1") and pick the optional tasks (Tasks 1–4 are required) → **Start Session**. This resets the demo data (and Alex's reading settings) and returns to **Who's playing?**, ready to hand over.
+1. **Start a session:** grown-up area → **Usability testing** → **Start Usability Test** → enter a tester label (e.g. "Tester 1") and pick the optional tasks (Tasks 1–4 are required) → **Start Session**. This resets the demo data (and Alex's reading settings) and returns to **Who's playing?**, ready to hand over.
 2. **Open the facilitator console** at http://localhost:5173/facilitator **in a separate browser profile, a private window, or another device**, signed in as the same grown-up. A second window in the *same* browser profile shares the sign-in, and it locks whenever the tester goes back to the child's screens.
 3. **Run the tasks:** the tester sees a small **task card** under each child screen ("Task 2 of 6" and the scenario only). On the console: **Start Task** → watch → **Completed Unaided / Completed With Hesitation / Failed** → **Next Task**. The console shows the elapsed time, the tester's current screen, and whether the task's signal was seen (a timing aid only). Add notes with a severity (1 minor, 2 recovered, 3 blocked).
 4. **End Session** → results: one row per task (outcome, time on task, notes) plus every note. **Copy as Text** or **Download JSON**, then **New Tester Reset** for the next tester (label filled in, demo data reset).

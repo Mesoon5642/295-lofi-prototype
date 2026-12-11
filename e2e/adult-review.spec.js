@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import {
   SAMPLE_ROUND_COUNT,
+  alexRoundsFinished,
   alexRow,
   completedRounds,
   finishRound,
@@ -13,7 +14,9 @@ import {
   signInAndPickAlex,
   startMatchTheWord,
   wordButton,
-  wordRow,
+  openAllRounds,
+  roundDetail,
+  wordCard,
   wrongWord,
 } from './helpers.js'
 
@@ -48,11 +51,12 @@ test('the parent view shows the new round once, with the tricky word marked', as
   await page.getByRole('main').getByRole('button', { name: 'Home', exact: true }).click()
   await expect(pageHeading(page, 'Hi, Alex!')).toBeVisible()
   await openParentView(page)
-  await expect(alexRow(page)).toContainText(`${SAMPLE_ROUND_COUNT + 1} rounds finished`)
+  await expect(alexRoundsFinished(page)).toHaveText(String(SAMPLE_ROUND_COUNT + 1))
 
   // View results: the new round is listed exactly once, newest first.
   await alexRow(page).click()
   await expect(pageHeading(page, /Alex.s reading/)).toBeVisible()
+  await openAllRounds(page)
   const rounds = completedRounds(page)
   await expect(rounds).toHaveCount(SAMPLE_ROUND_COUNT + 1)
   const newRounds = rounds.filter({ hasNotText: 'Sample data' })
@@ -60,22 +64,27 @@ test('the parent view shows the new round once, with the tricky word marked', as
   await expect(rounds.first()).not.toContainText('Sample data')
   await expect(newRounds.first()).toContainText(`Practice: ${tricky.target}`)
 
-  // Open it: attempts, help and audio, and Needs practice on the tricky word only.
+  // Open it: the Progress tab shows it word by word, with the tricky word's two tries.
   await newRounds.first().getByRole('button').click()
-  await expect(pageHeading(page, /Alex.s round/)).toBeVisible()
-  await expect(page.getByText('5 words. Help used on 1. Audio used on 0.')).toBeVisible()
+  await expect(roundDetail(page).getByRole('heading', { level: 2 })).toBeFocused()
+  await expect(page).toHaveURL(/[?&]round=/)
+  await expect(roundDetail(page).getByText('5 words. Help used on 1. Audio used on 0.')).toBeVisible()
+  await expect(roundDetail(page).getByRole('listitem')).toHaveCount(5)
 
-  const trickyCells = wordRow(page, tricky.target).getByRole('cell')
-  await expect(trickyCells).toHaveText(['2', 'Yes', 'No', `${wrong}, ${tricky.target}`, '—', 'Needs practice'])
+  const trickyCard = wordCard(page, tricky.target)
+  await expect(trickyCard).toContainText('2 tries')
+  await expect(trickyCard).toContainText(`Chose: ${wrong}, then ${tricky.target}`)
+  await expect(trickyCard).toContainText('Used a hint')
+  await expect(trickyCard).not.toContainText('Heard the word read aloud')
 
   for (const question of round.questions.slice(1)) {
-    await expect(wordRow(page, question.target).getByRole('cell')).toHaveText([
-      '1',
-      'No',
-      'No',
-      question.target,
-      '—',
-      'No',
-    ])
+    const card = wordCard(page, question.target)
+    await expect(card).toContainText('First try')
+    await expect(card).toContainText(`Chose: ${question.target}`)
+    await expect(card).not.toContainText('Used a hint')
   }
+
+  // A refresh keeps the chosen round.
+  await page.reload()
+  await expect(wordCard(page, tricky.target)).toContainText('2 tries')
 })

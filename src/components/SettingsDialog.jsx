@@ -9,10 +9,11 @@ import { SettingsContext } from './settingsContext.js'
 // The password is asked for every time the dialog opens, and closing it locks
 // grown-up actions again.
 export default function SettingsDialog({ onClose }) {
-  const { settings, updateSettings } = useContext(SettingsContext)
+  const { childName, settings, updateSettings } = useContext(SettingsContext)
   const [unlocked, setUnlocked] = useState(false)
   const firstFieldRef = useRef(null)
   const settingsTitleRef = useRef(null)
+  const forChild = childName ? ` for ${childName}` : ''
 
   useEffect(() => {
     if (!unlocked) return undefined
@@ -23,15 +24,21 @@ export default function SettingsDialog({ onClose }) {
   }, [unlocked])
 
   return (
-    <AdultDialog title="Grown-up settings" onClose={onClose} initialFocusRef={firstFieldRef}>
+    <AdultDialog
+      title="Grown-up settings"
+      subtitle={
+        // After unlocking, focus moves here so the next Tab reaches the first setting.
+        <p ref={settingsTitleRef} tabIndex={-1} className="adult-dialog__subtitle">
+          {unlocked
+            ? `Reading settings${forChild}. Changes apply right away.`
+            : `Enter the grown-up password to change the reading settings${forChild}.`}
+        </p>
+      }
+      onClose={onClose}
+      initialFocusRef={firstFieldRef}
+    >
       {unlocked ? (
-        <div className="dialog-settings">
-          <h3 ref={settingsTitleRef} tabIndex={-1} className="dialog-settings__title">
-            Reading settings
-          </h3>
-          <p className="dialog-settings__note">Changes apply right away.</p>
-          <ReadingSettings settings={settings} onChange={updateSettings} />
-        </div>
+        <ReadingSettings settings={settings} onChange={updateSettings} childName={childName} />
       ) : (
         <CredentialsForm
           submitLabel="Unlock"

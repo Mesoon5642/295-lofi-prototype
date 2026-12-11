@@ -9,6 +9,8 @@ export const MATCH_THE_WORD = {
   description: 'Look at the picture, then pick the word that matches it.',
   // Image shown on the game's card (an id in the `images` collection).
   pictureId: 'cat',
+  // Background of the picture panel on the game's home card.
+  tint: '#efe9f8',
   questionCount: 5,
 }
 
@@ -20,6 +22,7 @@ export const PRACTICE_TRICKY_WORDS = {
   instruction: MATCH_THE_WORD.instruction,
   description: 'Practice the words that were tricky last time.',
   pictureId: 'dog',
+  tint: '#fbf3dc',
   questionCount: MATCH_THE_WORD.questionCount,
 }
 

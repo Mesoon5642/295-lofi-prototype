@@ -58,23 +58,55 @@ export async function getChild(childId) {
   return { id: child.id, name: child.name, settings: { ...DEFAULT_SETTINGS, ...plain(child.settings) } }
 }
 
-// The children with these ids, by name, each with how many rounds they've finished
-// and when they last finished one: [{ id, name, completedRounds, lastPlayedAt }].
+// How many of a child's newest completed rounds listChildren's practiceWords look at,
+// and how many words it keeps.
+const PRACTICE_ROUNDS = 5
+const PRACTICE_WORD_COUNT = 3
+
+// The children with these ids, by name, each with how many rounds they've finished,
+// when they last finished one, and the words that most often took more than one try
+// in their newest finished rounds: [{ id, name, completedRounds, lastPlayedAt,
+// practiceWords }]. One aggregation covers every child.
 export async function listChildren(childIds) {
   const [children, stats] = await Promise.all([
     ChildProfile.find({ _id: { $in: childIds } }).collation({ locale: 'en' }).sort({ name: 1 }),
     Round.aggregate([
       { $match: { childId: { $in: childIds }, status: 'completed' } },
-      { $group: { _id: '$childId', completedRounds: { $sum: 1 }, lastPlayedAt: { $max: '$completedAt' } } },
+      {
+        $group: {
+          _id: '$childId',
+          completedRounds: { $sum: 1 },
+          lastPlayedAt: { $max: '$completedAt' },
+          recent: {
+            $topN: {
+              n: PRACTICE_ROUNDS,
+              sortBy: { completedAt: -1, _id: 1 },
+              output: {
+                status: '$status',
+                completedAt: '$completedAt',
+                questions: {
+                  $map: { input: '$questions', as: 'q', in: { target: '$$q.target', attempts: '$$q.attempts' } },
+                },
+              },
+            },
+          },
+        },
+      },
     ]),
   ])
   const byChild = new Map(stats.map((stat) => [stat._id, stat]))
-  return children.map((child) => ({
-    id: child.id,
-    name: child.name,
-    completedRounds: byChild.get(child.id)?.completedRounds ?? 0,
-    lastPlayedAt: byChild.get(child.id)?.lastPlayedAt?.toISOString() ?? null,
-  }))
+  return children.map((child) => {
+    const stat = byChild.get(child.id)
+    return {
+      id: child.id,
+      name: child.name,
+      completedRounds: stat?.completedRounds ?? 0,
+      lastPlayedAt: stat?.lastPlayedAt?.toISOString() ?? null,
+      practiceWords: recentPracticeWords(plain(stat?.recent ?? []), { limit: PRACTICE_ROUNDS })
+        .slice(0, PRACTICE_WORD_COUNT)
+        .map(({ word }) => word),
+    }
+  })
 }
 
 const CREATE_CHILD_ATTEMPTS = 5
@@ -187,13 +219,16 @@ export async function getGames(childId) {
     getTrickyWords(childId),
     getRounds({ childId, status: 'in_progress' }),
   ])
+  const roundOf = (activity) => inProgress.find((round) => round.activityId === activity.id)
   return {
     trickyWords,
-    inProgress: Object.fromEntries(
-      ACTIVITIES.map((activity) => [
-        activity.id,
-        inProgress.find((round) => round.activityId === activity.id)?.id ?? null,
-      ]),
+    inProgress: Object.fromEntries(ACTIVITIES.map((activity) => [activity.id, roundOf(activity)?.id ?? null])),
+    // Where the child is in each in-progress round, for the home screen's "Word N of 5".
+    progress: Object.fromEntries(
+      ACTIVITIES.map((activity) => {
+        const round = roundOf(activity)
+        return [activity.id, round ? { current: round.currentIndex + 1, total: round.questions.length } : null]
+      }),
     ),
   }
 }

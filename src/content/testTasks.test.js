@@ -42,6 +42,8 @@ const BUTTON_LABELS = [
   'Start',
   'Back',
   'Parent or Teacher',
+  'Grown-ups',
+  'Keep going',
   'Tricky Words',
   'Larger text',
   'Save',

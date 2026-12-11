@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { SEED_WORDS } from '../../server/seed/words.js'
-import { MATCH_THE_WORD } from '../content/activities.js'
+import { MATCH_THE_WORD, PRACTICE_TRICKY_WORDS } from '../content/activities.js'
 import { createRng } from './random.js'
 import { getCurrentQuestion, roundReducer, startRound } from './round.js'
-import { needsPractice, recentPracticeWords, summarizeRound } from './summary.js'
+import { needsPractice, recentPracticeWords, summarizeRound, wordHistory } from './summary.js'
 
 // Plays a full round. plan maps a target word to { wrong, hint, audio, note }.
-function playRound({ id, seed, startedAt, completedAt, plan = {} }) {
+// `targets` (optional) makes it a Tricky Words round with only those words.
+function playRound({ id, seed, startedAt, completedAt, plan = {}, targets }) {
   let r = startRound({
     id,
     childId: 'child-alex',
-    activity: MATCH_THE_WORD,
+    activity: targets ? PRACTICE_TRICKY_WORDS : MATCH_THE_WORD,
     items: SEED_WORDS,
     now: startedAt,
     rng: createRng(seed),
+    targets,
   })
   for (let i = 0; i < r.questions.length; i += 1) {
     const q = getCurrentQuestion(r)
@@ -187,5 +189,114 @@ describe('recentPracticeWords', () => {
     const input = [oldest, newest, middle]
     recentPracticeWords(input)
     expect(input.map((r) => r.id)).toEqual(['r1', 'r3', 'r2'])
+  })
+})
+
+describe('wordHistory', () => {
+  const day = (d) => `2026-11-${String(d).padStart(2, '0')}T12:00:00.000Z`
+  // Oldest to newest. r2 and r4 are Tricky Words rounds, so they miss some words.
+  const r1 = playRound({ id: 'r1', seed: 1, startedAt: day(1), completedAt: day(1), plan: { hat: { wrong: 1 } } })
+  const r2 = playRound({
+    id: 'r2',
+    seed: 2,
+    startedAt: day(2),
+    completedAt: day(2),
+    targets: ['cat', 'hat'],
+    plan: { cat: { wrong: 2 } },
+  })
+  const r3 = playRound({
+    id: 'r3',
+    seed: 3,
+    startedAt: day(3),
+    completedAt: day(3),
+    plan: { cat: { wrong: 1 }, sun: { wrong: 1 } },
+  })
+  const r4 = playRound({
+    id: 'r4',
+    seed: 4,
+    startedAt: day(4),
+    completedAt: day(4),
+    targets: ['cat', 'dog'],
+    plan: { dog: { wrong: 1 } },
+  })
+  const r5 = playRound({ id: 'r5', seed: 5, startedAt: day(5), completedAt: day(5), plan: { bus: { wrong: 1 } } })
+  const inProgress = roundReducer(
+    startRound({
+      id: 'r6',
+      childId: 'child-alex',
+      activity: MATCH_THE_WORD,
+      items: SEED_WORDS,
+      now: day(6),
+      rng: createRng(6),
+    }),
+    { type: 'SELECT', word: 'nope' },
+  )
+
+  it('lines up each word’s results with the rounds, oldest to newest', () => {
+    expect(wordHistory([r4, r3, r2, r1])).toEqual({
+      rounds: [
+        { id: 'r1', date: day(1) },
+        { id: 'r2', date: day(2) },
+        { id: 'r3', date: day(3) },
+        { id: 'r4', date: day(4) },
+      ],
+      words: [
+        { word: 'cat', results: ['first', 'more', 'more', 'first'], trickyCount: 2 },
+        { word: 'dog', results: ['first', null, 'first', 'more'], trickyCount: 1 },
+        { word: 'hat', results: ['more', 'first', 'first', null], trickyCount: 1 },
+        { word: 'sun', results: ['first', null, 'more', null], trickyCount: 1 },
+        { word: 'bus', results: ['first', null, 'first', null], trickyCount: 0 },
+      ],
+    })
+  })
+
+  it('keeps only the `limit` newest completed rounds, skipping in-progress ones', () => {
+    const history = wordHistory([inProgress, r5, r4, r3, r2, r1])
+    expect(history.rounds.map((r) => r.id)).toEqual(['r2', 'r3', 'r4', 'r5'])
+    expect(history.words.find((w) => w.word === 'hat')).toEqual({
+      word: 'hat',
+      results: ['first', 'first', null, 'first'],
+      trickyCount: 0,
+    })
+
+    const two = wordHistory([inProgress, r5, r4, r3], { limit: 2 })
+    expect(two.rounds).toEqual([
+      { id: 'r4', date: day(4) },
+      { id: 'r5', date: day(5) },
+    ])
+    expect(two.words).toEqual([
+      { word: 'bus', results: [null, 'more'], trickyCount: 1 },
+      { word: 'dog', results: ['more', 'first'], trickyCount: 1 },
+      { word: 'cat', results: ['first', 'first'], trickyCount: 0 },
+      { word: 'hat', results: [null, 'first'], trickyCount: 0 },
+      { word: 'sun', results: [null, 'first'], trickyCount: 0 },
+    ])
+  })
+
+  it('uses startedAt when a round has no completedAt', () => {
+    const undated = { ...r1, completedAt: null }
+    expect(wordHistory([undated]).rounds).toEqual([{ id: 'r1', date: day(1) }])
+  })
+
+  it('counts a word twice in one round as more if either try needed practice', () => {
+    const cat = r3.questions.find((q) => q.target === 'cat')
+    const easyCat = { ...cat, attempts: 1 }
+    const doubled = { ...r3, questions: [easyCat, ...r3.questions] }
+    expect(wordHistory([doubled]).words[0]).toEqual({ word: 'cat', results: ['more'], trickyCount: 1 })
+    const easyLast = { ...r3, questions: [...r3.questions, easyCat] }
+    expect(wordHistory([easyLast]).words[0]).toEqual({ word: 'cat', results: ['more'], trickyCount: 1 })
+    const easy = { ...r1, questions: [easyCat, easyCat] }
+    expect(wordHistory([easy]).words).toEqual([{ word: 'cat', results: ['first'], trickyCount: 0 }])
+  })
+
+  it('handles empty input and rounds that are all in progress', () => {
+    expect(wordHistory([])).toEqual({ rounds: [], words: [] })
+    expect(wordHistory([inProgress])).toEqual({ rounds: [], words: [] })
+  })
+
+  it('does not mutate the input array', () => {
+    const input = [r3, r2, r1]
+    wordHistory(input)
+    expect(input.map((r) => r.id)).toEqual(['r3', 'r2', 'r1'])
   })
 })

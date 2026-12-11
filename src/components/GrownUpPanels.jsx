@@ -52,7 +52,7 @@ export function AddChildForm({ onAdd }) {
         />
       </label>
       <button type="submit" className="btn btn--secondary" aria-disabled={saving || undefined}>
-        <Icon name="people" />
+        <Icon name="plus" size={22} />
         <span>{saving ? 'Adding…' : 'Add child'}</span>
       </button>
       <p className="add-child__message" role="status">
@@ -62,7 +62,7 @@ export function AddChildForm({ onAdd }) {
   )
 }
 
-export function ResetDemo({ onReset }) {
+export function ResetDemo({ onReset, id }) {
   const [confirming, setConfirming] = useState(false)
   const [resetting, setResetting] = useState(false)
   const confirmRef = useRef(null)
@@ -84,7 +84,7 @@ export function ResetDemo({ onReset }) {
   }
 
   return (
-    <section className="panel panel--quiet" aria-labelledby="reset-title">
+    <section id={id} className="panel" aria-labelledby="reset-title">
       <h2 id="reset-title" className="panel__title">
         Demo data
       </h2>
@@ -119,9 +119,9 @@ export function ResetDemo({ onReset }) {
   )
 }
 
-export function DeviceSignIn({ username, onSignOut }) {
+export function DeviceSignIn({ username, onSignOut, id }) {
   return (
-    <section className="panel panel--quiet" aria-labelledby="device-title">
+    <section id={id} className="panel" aria-labelledby="device-title">
       <h2 id="device-title" className="panel__title">
         This device
       </h2>
