@@ -1932,39 +1932,111 @@ a {
   touch-action: manipulation;
 }
 
-/* ---------- Usability test: facilitator console and results ---------- */
+/* ---------- Facilitator console (V2) ---------- */
+
+/* The console and Session results inside the grown-up shell: white panels, pill
+   buttons, muted secondary text. Nothing scrolls sideways except the task results
+   table, whose region says so ("Task results, scrolls sideways"). Breakpoints follow
+   the shell: the side menu takes 264 px above 900 px, and becomes a top bar below. */
 
 /* Status lines inside panels take no space until they have something to say. */
 .facilitator .panel .status:empty {
   display: none;
 }
 
+.facilitator__task {
+  gap: 20px;
+}
+
+.facilitator__task-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .facilitator__scenario {
-  padding: 12px 16px;
+  padding: 14px 18px;
   border-left: 6px solid var(--color-primary);
-  border-radius: 8px;
+  border-radius: var(--radius-input);
   background: var(--color-primary-soft);
 }
 
+/* Time on task, the tester's screen and the signal as three tiles. Each <dt>/<dd>
+   pair is wrapped in a <div>, so the <dd> still follows its <dt>. */
 .facilitator__facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
   margin: 0;
 }
 
-.facilitator__facts dt {
+.facilitator__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface-alt);
+  overflow-wrap: anywhere;
+}
+
+.facilitator__fact dt {
+  color: var(--color-muted);
+  font-size: 16px;
   font-weight: 600;
 }
 
-.facilitator__facts dd {
+.facilitator__fact dd {
   margin: 0;
 }
 
 .facilitator__timer {
-  font-size: var(--fs-child);
+  font-size: 28px;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+/* Start Task, then the Outcome group, then Next Task, each divided by a line. */
+.facilitator__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 2px solid var(--color-line);
+}
+
+.facilitator__outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.facilitator__label {
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Before Start Task the outcome buttons are disabled: muted (the disabled tokens,
+   from .btn:disabled) with a dashed edge, so they read as "not yet" rather than
+   broken. The helper text under them is the group's description. */
+.facilitator__outcome--waiting .btn:disabled {
+  border-style: dashed;
+  cursor: default;
+}
+
+.facilitator__help {
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+.facilitator__next {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
 }
 
 /* The chosen outcome. */
@@ -1980,9 +2052,77 @@ a {
   color: var(--color-disabled-text);
 }
 
+/* Add a note and Notes so far side by side when there is room (1280 wide), stacked
+   on a tablet. min() keeps a column from ever being wider than the page. */
+.facilitator__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+/* End Session and New Tester Reset ask first, in a soft warning box. */
+.facilitator .confirm {
+  padding: 16px 18px;
+  border: 2px solid var(--color-retry-border);
+  border-radius: var(--radius-input);
+  background: var(--color-retry-bg);
+}
+
+.facilitator__divider {
+  margin: 4px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+/* Session results: the shared .data-table look inside the sideways-scrolling region. */
+.facilitator .table-wrap {
+  border-radius: var(--radius-panel);
+}
+
+.facilitator__results th,
+.facilitator__results td {
+  vertical-align: top;
+}
+
+.facilitator__result {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 12px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.facilitator__result--completed_unaided {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.facilitator__result--completed_with_hesitation {
+  border-color: var(--color-retry-border);
+  background: var(--color-retry-bg);
+  color: var(--color-retry-text);
+}
+
+.facilitator__result--failed {
+  border-color: var(--color-danger);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.facilitator__time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .facilitator__cell-notes {
   margin: 0;
   padding-left: 1.2em;
+  font-size: 16px;
 }
 
 /* The session being shown, in Past sessions. */
@@ -2021,7 +2161,7 @@ a {
 .severity-picker__options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .severity-picker__option {
@@ -2039,6 +2179,7 @@ a {
 .severity-picker__option:has(input:checked) {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
   font-weight: 600;
 }
 
@@ -2059,23 +2200,37 @@ a {
 }
 
 .note-list li {
-  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
   border: 2px solid var(--color-line);
   border-radius: var(--radius-input);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
 }
 
 .note-list__meta {
   color: var(--color-muted);
-  font-size: var(--fs-small);
+  font-size: 16px;
 }
 
-@media (max-width: 560px) {
+/* Side menu present but the page is narrow (901-1100 px): two tiles, the signal
+   below them across the full width. */
+@media (min-width: 901px) and (max-width: 1100px) {
   .facilitator__facts {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .facilitator__facts dd + dt {
-    margin-top: 6px;
+  .facilitator__fact--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones, or 200% zoom: one tile per row. */
+@media (max-width: 700px) {
+  .facilitator__facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

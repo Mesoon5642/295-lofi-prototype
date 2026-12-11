@@ -70,6 +70,7 @@ function renderConsole({ testSession, now = T0, pastSessions = [] } = {}) {
 // The <dd> after a <dt> in the facts list.
 const fact = (term) => screen.getByText(term, { selector: 'dt' }).nextElementSibling.textContent
 const outcomeButton = (label) => screen.getByRole('button', { name: label })
+const OUTCOME_HELP = 'Start the task to record an outcome'
 
 describe('FacilitatorScreen: active session', () => {
   it('shows the tester, the task and the tester’s screen', () => {
@@ -94,11 +95,27 @@ describe('FacilitatorScreen: active session', () => {
     for (const outcome of OUTCOMES) expect(outcomeButton(outcome.label).disabled).toBe(true)
   })
 
+  it('says why the outcome buttons wait, as the Outcome group’s description', () => {
+    renderConsole({ testSession: newSession() })
+
+    const helper = screen.getByText(OUTCOME_HELP)
+    const group = screen.getByRole('group', { name: 'Outcome', description: OUTCOME_HELP })
+    expect(group.getAttribute('aria-describedby')).toBe(helper.id)
+    for (const outcome of OUTCOMES) expect(within(group).getByRole('button', { name: outcome.label })).toBeTruthy()
+  })
+
   it('enables the outcome buttons once the task has started', () => {
     renderConsole({ testSession: apply(newSession(), { type: 'START_TASK', now: T1 }), now: T1 })
 
     expect(screen.getByRole('button', { name: 'Start Task' }).disabled).toBe(true)
     for (const outcome of OUTCOMES) expect(outcomeButton(outcome.label).disabled).toBe(false)
+  })
+
+  it('drops the outcome helper text once the task has started', () => {
+    renderConsole({ testSession: apply(newSession(), { type: 'START_TASK', now: T1 }), now: T1 })
+
+    expect(screen.queryByText(OUTCOME_HELP)).toBeNull()
+    expect(screen.getByRole('group', { name: 'Outcome' }).hasAttribute('aria-describedby')).toBe(false)
   })
 
   it('computes elapsed time from the now prop', () => {

@@ -116,7 +116,7 @@ function ConfirmAction({ label, icon, question, confirmLabel, busyLabel, onConfi
 
 // Every note so far (input: summarizeSession(session).notes).
 function NoteList({ notes }) {
-  if (notes.length === 0) return <p>No notes yet.</p>
+  if (notes.length === 0) return <p className="muted">No notes yet.</p>
   return (
     <ul className="note-list">
       {notes.map((note, i) => (
@@ -224,6 +224,8 @@ function ActiveSession({ testSession, signals, childName, now, onAction, onEnd }
   const started = Boolean(task.startedAt)
   const screen = getCurrentScreen(testSession)
   const signalText = SIGNAL_TEXT[info?.signal]
+  const outcomeLabelId = useId()
+  const outcomeHelpId = useId()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [endMessage, setEndMessage] = useState('')
@@ -255,95 +257,123 @@ function ActiveSession({ testSession, signals, childName, now, onAction, onEnd }
 
   return (
     <>
-      <section className="panel" aria-labelledby="task-title">
-        <p className="panel__note">
-          {testSession.testerLabel} · Started {formatDate(testSession.startedAt)}
-        </p>
-        <h2 id="task-title" className="panel__title">
-          Task {number} of {total}: {info?.title ?? task.taskId}
-        </h2>
+      <section className="panel facilitator__task" aria-labelledby="task-title">
+        <div className="facilitator__task-head">
+          <p className="panel__note">
+            {testSession.testerLabel} · Started {formatDate(testSession.startedAt)}
+          </p>
+          <h2 id="task-title" className="panel__title">
+            Task {number} of {total}: {info?.title ?? task.taskId}
+          </h2>
+        </div>
         <p className="facilitator__scenario">{info?.scenario}</p>
         <dl className="facilitator__facts">
-          <dt>Time on task</dt>
-          <dd className="facilitator__timer">{elapsed}</dd>
-          <dt>Tester&rsquo;s screen</dt>
-          <dd>{screen ?? 'Not seen yet'}</dd>
-          <dt>Signal</dt>
-          <dd>
-            {signalText ? signalText(childName ?? 'the child') : 'None for this task'}
-            {signalText && (
-              <>
-                {' · '}
-                <strong>{signalStatus(signals?.[task.taskId], task)}</strong>
-              </>
-            )}
-          </dd>
+          <div className="facilitator__fact">
+            <dt>Time on task</dt>
+            <dd className="facilitator__timer">{elapsed}</dd>
+          </div>
+          <div className="facilitator__fact">
+            <dt>Tester&rsquo;s screen</dt>
+            <dd>{screen ?? 'Not seen yet'}</dd>
+          </div>
+          <div className="facilitator__fact facilitator__fact--wide">
+            <dt>Signal</dt>
+            <dd>
+              {signalText ? signalText(childName ?? 'the child') : 'None for this task'}
+              {signalText && (
+                <>
+                  {' · '}
+                  <strong>{signalStatus(signals?.[task.taskId], task)}</strong>
+                </>
+              )}
+            </dd>
+          </div>
         </dl>
 
-        <div className="button-row">
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={started}
-            aria-disabled={busy || undefined}
-            onClick={() => run({ type: 'START_TASK' }, 'start the task')}
+        <div className="facilitator__controls">
+          <div className="button-row">
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={started}
+              aria-disabled={busy || undefined}
+              onClick={() => run({ type: 'START_TASK' }, 'start the task')}
+            >
+              <Icon name="play" />
+              <span>Start Task</span>
+            </button>
+          </div>
+          {/* Until Start Task the buttons are disabled; the helper says why. */}
+          <div
+            className={`facilitator__outcome${started ? '' : ' facilitator__outcome--waiting'}`}
+            role="group"
+            aria-labelledby={outcomeLabelId}
+            aria-describedby={started ? undefined : outcomeHelpId}
           >
-            <Icon name="play" />
-            <span>Start Task</span>
-          </button>
-        </div>
-        <div className="button-row" role="group" aria-label="Outcome">
-          {OUTCOMES.map((outcome) => {
-            const chosen = task.outcome === outcome.id
-            return (
-              <button
-                key={outcome.id}
-                type="button"
-                className="btn btn--secondary"
-                disabled={!started}
-                aria-pressed={chosen}
-                aria-disabled={busy || undefined}
-                onClick={() => run({ type: 'SET_OUTCOME', outcome: outcome.id }, 'save the outcome')}
-              >
-                {chosen && <Icon name="check" />}
-                <span>{outcome.label}</span>
-              </button>
-            )
-          })}
-        </div>
-        <div className="button-row">
-          <button
-            type="button"
-            className="btn btn--secondary"
-            disabled={isLastTask(testSession)}
-            aria-disabled={busy || undefined}
-            onClick={() => run({ type: 'NEXT_TASK' }, 'move to the next task')}
-          >
-            <span>Next Task</span>
-            <Icon name="next" />
-          </button>
+            <span id={outcomeLabelId} className="facilitator__label">
+              Outcome
+            </span>
+            <div className="button-row">
+              {OUTCOMES.map((outcome) => {
+                const chosen = task.outcome === outcome.id
+                return (
+                  <button
+                    key={outcome.id}
+                    type="button"
+                    className="btn btn--secondary"
+                    disabled={!started}
+                    aria-pressed={chosen}
+                    aria-disabled={busy || undefined}
+                    onClick={() => run({ type: 'SET_OUTCOME', outcome: outcome.id }, 'save the outcome')}
+                  >
+                    {chosen && <Icon name="check" />}
+                    <span>{outcome.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {!started && (
+              <p id={outcomeHelpId} className="facilitator__help">
+                Start the task to record an outcome
+              </p>
+            )}
+          </div>
+          <div className="button-row facilitator__next">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={isLastTask(testSession)}
+              aria-disabled={busy || undefined}
+              onClick={() => run({ type: 'NEXT_TASK' }, 'move to the next task')}
+            >
+              <span>Next Task</span>
+              <Icon name="next" />
+            </button>
+          </div>
         </div>
         <p className="status" role="status">
           {message}
         </p>
       </section>
 
-      <section className="panel" aria-labelledby="note-title">
-        <h2 id="note-title" className="panel__title">
-          Add a note
-        </h2>
-        <p className="panel__note">The note records the current task, the tester&rsquo;s screen and the time.</p>
-        <NoteForm onSave={(text, severity) => onAction({ type: 'ADD_NOTE', text, severity })} />
-      </section>
+      <div className="facilitator__pair">
+        <section className="panel" aria-labelledby="note-title">
+          <h2 id="note-title" className="panel__title">
+            Add a note
+          </h2>
+          <p className="panel__note">The note records the current task, the tester&rsquo;s screen and the time.</p>
+          <NoteForm onSave={(text, severity) => onAction({ type: 'ADD_NOTE', text, severity })} />
+        </section>
 
-      <section className="panel" aria-labelledby="notes-title">
-        <h2 id="notes-title" className="panel__title">
-          Notes so far
-        </h2>
-        <NoteList notes={summarizeSession(testSession).notes} />
-      </section>
+        <section className="panel" aria-labelledby="notes-title">
+          <h2 id="notes-title" className="panel__title">
+            Notes so far
+          </h2>
+          <NoteList notes={summarizeSession(testSession).notes} />
+        </section>
+      </div>
 
-      <section className="panel panel--quiet" aria-labelledby="end-title">
+      <section className="panel" aria-labelledby="end-title">
         <h2 id="end-title" className="panel__title">
           End the session
         </h2>
@@ -403,7 +433,7 @@ function SessionResults({ testSession, onNewTester, copyText, download }) {
           {summary.endedAt && ` · Ended ${formatDate(summary.endedAt)}`}
         </p>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Task results, scrolls sideways">
-          <table className="detail-table">
+          <table className="data-table facilitator__results">
             <caption className="visually-hidden">Each task in this session</caption>
             <thead>
               <tr>
@@ -419,8 +449,14 @@ function SessionResults({ testSession, onNewTester, copyText, download }) {
                   <th scope="row">
                     {task.number}. {task.title}
                   </th>
-                  <td>{task.outcomeLabel}</td>
-                  <td>{task.timeOnTaskMs === null ? '—' : formatDuration(task.timeOnTaskMs)}</td>
+                  <td>
+                    <span className={`facilitator__result facilitator__result--${task.outcome ?? 'none'}`}>
+                      {task.outcomeLabel}
+                    </span>
+                  </td>
+                  <td className="facilitator__time">
+                    {task.timeOnTaskMs === null ? '—' : formatDuration(task.timeOnTaskMs)}
+                  </td>
                   <td>
                     {task.notes.length === 0 ? (
                       '—'
@@ -452,14 +488,17 @@ function SessionResults({ testSession, onNewTester, copyText, download }) {
         <h2 id="share-title" className="panel__title">
           Save and reset
         </h2>
+        <p className="panel__note">Save a copy of the results before you reset for the next tester.</p>
         <div className="button-row">
           <button type="button" className="btn btn--secondary" onClick={handleCopy}>
-            Copy as Text
+            <Icon name="clipboard" />
+            <span>Copy as Text</span>
           </button>
           <button type="button" className="btn btn--secondary" onClick={handleDownload}>
             Download JSON
           </button>
         </div>
+        <div className="facilitator__divider" />
         <ConfirmAction
           label="New Tester Reset"
           icon="retry"
@@ -478,12 +517,12 @@ function SessionResults({ testSession, onNewTester, copyText, download }) {
 
 function PastSessions({ sessions, currentId, onOpen }) {
   return (
-    <section className="panel panel--quiet" aria-labelledby="past-title">
+    <section className="panel" aria-labelledby="past-title">
       <h2 id="past-title" className="panel__title">
         Past sessions
       </h2>
       {sessions.length === 0 ? (
-        <p>No sessions yet.</p>
+        <p className="muted">No sessions yet.</p>
       ) : (
         <ul className="round-list">
           {sessions.map((past) => {
