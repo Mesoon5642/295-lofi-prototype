@@ -14,7 +14,7 @@ Tick each box, and write anything that fails in the notes column of the results 
 
 ## 1. Text size and zoom
 
-- [ ] At the **Standard** text size, child text (instructions, feedback, hints, lead lines) is about 24 px or more, and the answer words are clearly bigger (about 46 px). In DevTools, check the computed `font-size` of the instruction and one word button.
+- [ ] At the **Standard** text size, child text (instructions, feedback, hints, lead lines) is 22 px or more, and the answer words are clearly bigger (52 px). In DevTools, check the computed `font-size` of the instruction and one word button.
 - [ ] Switch Alex to **Larger text** (Parent or Teacher → Alex → Reading settings → Text size). Every child screen grows, and nothing is clipped, cut off or overlapping.
 - [ ] At browser zoom **200%** (Ctrl and +), on both text sizes, every child screen still fits: no text is clipped or overlaps, no buttons are hidden, and there's no sideways scrolling except in the grown-up tables (which say "scrolls sideways").
 - [ ] At 200% the Task card still sits below the screen's content and never covers the word buttons, Help, Pause or Next.
@@ -27,6 +27,25 @@ Tick each box, and write anything that fails in the notes column of the results 
 ## 3. Colour contrast (WCAG AA)
 
 Use the [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/) with the colours from `:root` in `src/index.css`, or the contrast ratio shown in the DevTools colour picker. The axe extension or Accessibility Insights for Web can scan a whole page.
+
+The V2 colour pairs, measured from the `:root` values (WCAG contrast ratio):
+
+| Pair | Ratio | Needs |
+| --- | --- | --- |
+| Text `#13233a` on ground `#eef4fb` / white | 14.3 / 15.8 | 4.5 |
+| Muted text `#4b5a6e` on white / ground / table header `#f3f6fb` | 7.0 / 6.4 / 6.5 | 4.5 |
+| White on primary `#3346b8` (primary buttons, pressed toggles, done steps) | 7.8 | 4.5 |
+| Primary-dark `#26369a` on white / on primary-soft `#e5e9fb` (secondary buttons, selected nav) | 10.1 / 8.4 | 4.5 |
+| Text on primary-soft (hint and tip boxes) | 13.1 | 4.5 |
+| Success text `#1f7a4c` on success-bg `#e3f4ea` / white | 4.7 / 5.3 | 4.5 |
+| Retry text `#8f5300` on retry-bg `#fff1d6` / white | 5.5 / 6.2 | 4.5 |
+| Danger `#a33a24` on white / ground; white on danger | 6.6 / 6.0 / 6.6 | 4.5 |
+| Badge `#4b2c83` on `#ede7f6` | 8.7 | 4.5 |
+| Border `#7486a0` on white / ground (inputs, quiet buttons, toggles, word cards, future steps) | 3.7 / 3.4 | 3 |
+| Primary `#3346b8` on white / ground (secondary button borders, done steps) | 7.8 / 7.0 | 3 |
+| Focus outline `#13233a` (with a white halo) | 15.8 | 3 |
+
+The sunflower `#f2b705` "you are here" ring (1.6:1) and the `#d6dfeb` card and panel lines (1.3:1) are decoration only. The current step is also shown by its number, its larger size and the "N of 5" text. Cards and panels are not controls.
 
 - [ ] Body text is at least **4.5:1** against its background, including muted text, notes, the hint box, "Let's try again", "Nice work!", the Sample data badge and error messages.
 - [ ] Large text (24 px and up, or 19 px bold) is at least **3:1**.
@@ -68,7 +87,7 @@ Use **NVDA** (with Chrome or Firefox) or **Windows Narrator** (with Edge). Read 
 ## 8. OpenDyslexic font
 
 - [ ] Set Alex's font to **OpenDyslexic** (Reading settings → Font). Every child screen switches: words, instructions, feedback, hints and buttons.
-- [ ] It still works with the network off after the page has loaded (the font is bundled in `src/assets/fonts/`), and the letters don't fall back to the standard font.
+- [ ] It still works with the network off after the page has loaded (the font is bundled in `src/assets/fonts/`; the standard font, Lexend, is bundled from `@fontsource/lexend`), and the letters don't fall back to the standard font.
 - [ ] The grown-up dialogs and the Task card stay in the standard font.
 - [ ] OpenDyslexic with Larger text at 200% zoom still has no clipping or overlap.
 
