@@ -55,7 +55,16 @@ export const router = createBrowserRouter([
     children: [
       { path: 'players', loader: playersLoader, Component: PlayersRoute },
       { path: 'parent', loader: parentHomeLoader, Component: ParentHomeRoute },
-      { path: 'parent/:childId', loader: parentChildLoader, Component: ParentChildRoute },
+      {
+        path: 'parent/:childId',
+        loader: parentChildLoader,
+        Component: ParentChildRoute,
+        // Choosing a round only changes ?round=: the rounds are already loaded.
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+          currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search
+            ? false
+            : defaultShouldRevalidate,
+      },
       { path: 'facilitator', loader: facilitatorLoader, Component: FacilitatorRoute },
       {
         id: 'child',

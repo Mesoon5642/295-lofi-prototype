@@ -8,6 +8,8 @@ import {
   alexRoundsFinished,
   alexRow,
   completedRounds,
+  openAllRounds,
+  roundDetail,
   finishRound,
   getRound,
   nextButton,
@@ -190,10 +192,11 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     await alexRow(tester).click()
     await expect(pageHeading(tester, /Alex.s reading/)).toBeVisible()
     await expect(fc.testerScreen).toHaveText('Child results')
+    await openAllRounds(tester)
     const newest = completedRounds(tester).filter({ hasNotText: 'Sample data' })
     await expect(newest).toHaveCount(1)
     await newest.getByRole('button').click()
-    await expect(pageHeading(tester, /Alex.s round/)).toBeVisible()
+    await expect(roundDetail(tester).getByRole('heading', { level: 2 })).toBeFocused()
     await expect(facilitator.getByText(/^Seen/)).toBeVisible()
     await chooseOutcome(facilitator, 4)
 
@@ -269,6 +272,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     // Only the sample rounds are left (checked in the tester's window, still unlocked).
     await tester.goto('/parent/child-alex')
     await expect(pageHeading(tester, /Alex.s reading/)).toBeVisible()
+    await openAllRounds(tester)
     await expect(completedRounds(tester)).toHaveCount(SAMPLE_ROUND_COUNT)
     await expect(completedRounds(tester).filter({ hasNotText: 'Sample data' })).toHaveCount(0)
 

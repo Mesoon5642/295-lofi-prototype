@@ -8,7 +8,7 @@ Run this by hand before each release or demo, and after any change to a child sc
 | Layout (Chromium): child text size, 48 px buttons, visible focus outline, Task card overlap | `e2e/layout.spec.js` | `npm run test:e2e` |
 | Everything else | this checklist | by hand |
 
-**Setup:** `npm run dev`, open http://localhost:5173, sign in as `admin` / `admin` and pick **Alex**. Use Chrome or Edge at 100% zoom unless a step says otherwise. The child screens are **Home**, the **Activity** (a round of Match the Word) and the **Summary**. For the Task card steps, start a usability session from the Parent or Teacher view first.
+**Setup:** `npm run dev`, open http://localhost:5173, sign in as `admin` / `admin` and pick **Alex**. Use Chrome or Edge at 100% zoom unless a step says otherwise. The child screens are **Home**, the **Activity** (a round of Match the Word) and the **Summary**. For the Task card steps, start a usability session from the grown-up area's Usability testing section first.
 
 Tick each box, and write anything that fails in the notes column of the results table at the bottom.
 
@@ -16,7 +16,7 @@ Tick each box, and write anything that fails in the notes column of the results 
 
 - [ ] At the **Standard** text size, child text (instructions, feedback, hints, lead lines) is 22 px or more, and the answer words are clearly bigger (52 px). In DevTools, check the computed `font-size` of the instruction and one word button.
 - [ ] Switch Alex to **Larger text** (Parent or Teacher → Alex → Reading settings → Text size). Every child screen grows, and nothing is clipped, cut off or overlapping.
-- [ ] At browser zoom **200%** (Ctrl and +), on both text sizes, every child screen still fits: no text is clipped or overlaps, no buttons are hidden, and there's no sideways scrolling except in the grown-up tables (which say "scrolls sideways").
+- [ ] At browser zoom **200%** (Ctrl and +), on both text sizes, every child screen still fits: no text is clipped or overlaps, no buttons are hidden, and there's no sideways scrolling except in the facilitator's results table (which says "scrolls sideways") and, on narrow screens, the report's word-by-round grid inside its panel.
 - [ ] At 200% the Task card still sits below the screen's content and never covers the word buttons, Help, Pause or Next.
 
 ## 2. Button size

@@ -333,7 +333,7 @@ describe('accessibility: grown-up screens', () => {
     await expectAccessibleScreen(view)
   })
 
-  it('Parent child view: round detail', async () => {
+  it('Parent child view: each tab, and a round opened from All rounds', async () => {
     const view = renderWithRouter(
       <ParentScreen
         child={SEED_CHILD}
@@ -344,10 +344,16 @@ describe('accessibility: grown-up screens', () => {
         focusHeading
       />,
     )
-    await view.user.click(view.getAllByRole('button', { name: /View details/ })[0])
-    // The detail heading takes focus whenever it opens.
-    expect(view.getByRole('heading', { level: 1, name: `${SEED_CHILD.name}’s round` })).toBeTruthy()
     await expectAccessibleScreen(view)
+    for (const name of ['Reading settings', 'All rounds']) {
+      await view.user.click(view.getByRole('tab', { name }))
+      await expectNoAxeViolations(view.container)
+      expectNamedButtons(view)
+    }
+    await view.user.click(view.getAllByRole('button', { name: /View details/ })[0])
+    // The round detail heading takes focus whenever a round is opened.
+    expect(document.activeElement).toBe(view.getByRole('heading', { level: 2, name: /word by word/ }))
+    await expectNoAxeViolations(view.container)
   })
 
   it('Grown-up gate', async () => {

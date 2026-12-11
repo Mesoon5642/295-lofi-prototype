@@ -420,6 +420,7 @@ function ParentChildResults({ child, rounds }) {
   const navigate = useNavigate()
   const focusHeading = useFocusHeading()
   const [settings, updateSettings] = useChildSettings(child)
+  const [searchParams, setSearchParams] = useSearchParams()
   return (
     <Shell current="children">
       <ParentScreen
@@ -427,6 +428,8 @@ function ParentChildResults({ child, rounds }) {
         rounds={rounds}
         settings={settings}
         onSettingsChange={updateSettings}
+        roundId={searchParams.get('round')}
+        onChooseRound={(roundId) => setSearchParams({ round: roundId }, { preventScrollReset: true })}
         onOpenRound={(roundId) => logTestEvent({ type: 'signal', signal: 'round-detail-opened', roundId })}
         onBack={() => navigate('/parent')}
         focusHeading={focusHeading}

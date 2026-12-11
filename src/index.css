@@ -1485,6 +1485,206 @@ a {
   }
 }
 
+/* ---------- Grown-up area: a child's report ---------- */
+
+.page-head--split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 2px solid var(--color-line);
+}
+
+.tabs__tab {
+  min-height: 48px;
+  margin-bottom: -2px;
+  padding: 8px 20px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  color: var(--color-text);
+}
+
+.tabs__tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
+.report-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.report-panel[hidden] {
+  display: none;
+}
+
+/* The word-by-round grid. It fits 1280 wide; narrower, it scrolls inside its panel. */
+.word-grid-wrap {
+  overflow-x: auto;
+}
+
+.word-grid th,
+.word-grid td {
+  white-space: nowrap;
+}
+
+.word-grid thead th {
+  text-align: center;
+}
+
+.word-grid thead th:first-child,
+.word-grid thead th:last-child {
+  text-align: left;
+}
+
+.word-grid td {
+  text-align: center;
+}
+
+.word-grid td:last-child {
+  text-align: left;
+}
+
+.word-grid__word {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.word-grid__round {
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.word-grid thead .word-grid__chosen {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+.word-grid__overall--tricky {
+  color: var(--color-retry-text);
+}
+
+.word-grid__overall--worst {
+  font-weight: 700;
+}
+
+.word-grid__overall--first {
+  color: var(--color-success-text);
+}
+
+.result-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 132px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.result-pill--first {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.result-pill--more {
+  border-color: var(--color-retry-border);
+  background: var(--color-retry-bg);
+  color: var(--color-retry-text);
+}
+
+.result-pill--none {
+  color: var(--color-muted);
+}
+
+/* One round, word by word: a row of cards. */
+.report-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-detail .panel__title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.word-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  font-size: 16px;
+}
+
+.word-card--first {
+  border-color: var(--color-success-border);
+}
+
+.word-card--more {
+  border-color: var(--color-retry-border);
+}
+
+.word-card__word {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.word-card__result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.word-card--first .word-card__result {
+  color: var(--color-success-text);
+}
+
+.word-card--more .word-card__result {
+  color: var(--color-retry-text);
+}
+
+.word-card__explanation {
+  font-style: italic;
+}
+
 /* ---------- Grown-up panels ---------- */
 
 /* Buttons in a panel keep their own width instead of stretching across it. */
@@ -1552,11 +1752,21 @@ a {
   list-style: none;
 }
 
+.practice-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
 .practice-list li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.practice-list li span {
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 .practice-list__word {
@@ -1627,15 +1837,6 @@ a {
 .detail-table__word {
   font-size: var(--fs-ui);
   letter-spacing: 0.06em;
-}
-
-.practice-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  font-weight: 700;
-  color: var(--color-retry-text);
 }
 
 .confirm {

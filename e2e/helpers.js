@@ -188,13 +188,23 @@ export function alexRoundsFinished(page) {
     .first()
 }
 
+// The report's All rounds tab, which holds the Completed rounds list.
+export async function openAllRounds(page) {
+  await page.getByRole('tab', { name: 'All rounds' }).click()
+}
+
 export function completedRounds(page) {
   return page.getByRole('region', { name: 'Completed rounds' }).getByRole('listitem')
 }
 
-// Rows of the round detail table, by word.
-export function wordRow(page, word) {
-  return page
-    .getByRole('row')
-    .filter({ has: page.getByRole('rowheader', { name: word, exact: true }) })
+// The round detail ("{date}, word by word") on the report's Progress tab.
+export function roundDetail(page) {
+  return page.getByRole('region', { name: /word by word/ })
+}
+
+// A word's card in the round detail.
+export function wordCard(page, word) {
+  return roundDetail(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3, name: word, exact: true }) })
 }
