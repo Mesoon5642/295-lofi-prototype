@@ -192,7 +192,7 @@ All functions are async and return plain JSON-safe objects. They throw `HttpErro
 - `listWords() => [{ word, hint, pictureId }]`, alphabetical. `getImage(id) => { contentType, data } | null`.
 - `getRound(id)`, `getRounds({ childId, status, activityId })`: the latter is newest first (by completedAt ?? startedAt).
 - `getTrickyWords(childId) => string[]`: `recentPracticeWords` over the child's completed rounds, keeping only words still in the word list.
-- `getGames(childId) => { trickyWords, inProgress: { [activityId]: roundId | null } }`
+- `getGames(childId) => { trickyWords, inProgress: { [activityId]: roundId | null }, progress: { [activityId]: { current, total } | null } }`: `progress` is the word the child is on (`currentIndex + 1`) in each in-progress round, for the home's "Word N of 5".
 - `createRound(childId, activityId, { rng, now }) => { round, created }`:
   - If the game already has an in-progress round, it returns that one (`created: false`), so a double tap can't start two.
   - Otherwise it builds the round from the `words` collection with `startRound`. Tricky Words uses `getTrickyWords` as targets. With none, it falls back to Match the Word (and returns its in-progress round if there is one).
@@ -245,7 +245,7 @@ Access: **public**, **session** (signed in), or **unlocked** (signed in + passwo
 | POST | `/api/children` | unlocked | `{ name }` | 201 `{ id, name, settings }` |
 | GET | `/api/children/:childId` | session | | `{ id, name, settings }` |
 | PATCH | `/api/children/:childId/settings` | unlocked | partial settings | full settings |
-| GET | `/api/children/:childId/games` | session | | `{ trickyWords, inProgress }` |
+| GET | `/api/children/:childId/games` | session | | `{ trickyWords, inProgress, progress }` |
 | POST | `/api/children/:childId/rounds` | session | `{ activityId }` | Round (201 new, 200 existing in-progress) |
 | GET | `/api/children/:childId/rounds?status=&activityId=` | unlocked | | `Round[]` newest first |
 | GET | `/api/rounds/:roundId` | session | | Round |
@@ -296,10 +296,10 @@ Howler.js plays files, not text, so every spoken phrase has a pre-generated clip
 | `/parent/:childId` | the child + completed rounds (403 → gate; 404 → `/parent`) | One child's reading settings, practice words, rounds |
 | `/facilitator` | test sessions, the chosen one (`?session=<id>`, else the active one) + the child's rounds and settings (403 → gate) | Facilitator console, or Session results once ended |
 | (pathless `child` layout) | `activeChildId` (none → `/players`) + `getChild` + the active test session | wraps the child screens below (and shows the task card during a test session) |
-| `/` (index) | | Start |
-| `/games` | `getGames` | Choose a game |
-| `/play/:roundId` | the round (completed → `/summary/:roundId`; missing or another child's → `/games`) | Activity |
-| `/summary/:roundId` | the round (not completed → `/play/:roundId`) | Summary |
+| `/` (index) | `getGames` | Home: greeting, Help / Settings / Grown-ups, a card per game |
+| `/games` | redirect to `/` (the old Choose a game address) | |
+| `/play/:roundId` | the round (completed → `/summary/:roundId`; missing or another child's → `/`) | Activity |
+| `/summary/:roundId` | the round (not completed → `/play/:roundId`; missing or another child's → `/`) | Summary |
 | `*` | redirect to `/` | |
 
 The route ErrorBoundary shows one of three messages, each with a button:
@@ -311,15 +311,15 @@ The route ErrorBoundary shows one of three messages, each with a button:
 
 ## UI conventions
 
-- Resume: Start on a Choose a game card asks the server for a round, and the server returns that game's in-progress round if there is one. A refresh on `/play/:roundId` reloads the round from the database. The activity screen runs each action through the reducer locally (so taps feel instant) and sends it to the server, which applies the same reducer to the stored round. If sending fails, it shows a quiet "Progress isn't being saved right now" note.
+- Resume: Start (or Keep going) on a home card asks the server for a round, and the server returns that game's in-progress round if there is one. A refresh on `/play/:roundId` reloads the round from the database. The activity screen runs each action through the reducer locally (so taps feel instant) and sends it to the server, which applies the same reducer to the stored round. If sending fails, it shows a quiet "Progress isn't being saved right now" note.
 - "Play Again" always starts a new round of the same game.
-- Choose a game shows a card per game. Each card's description has a Hear button that reads the title and description aloud (disabled when audio is unavailable; not affected by the word-audio setting).
+- The child's home (`HomeScreen`, `/`) merges the old Start and Choose a game screens. It greets the child ("Hi, Alex!", "What do you want to play?") with Help, Settings and Grown-ups on the right, then shows a card per game: a picture panel in the game's `tint` (from `activities.js`), a round Hear button that reads the title and description aloud (`aria-label` "Hear about …"; disabled when audio is unavailable; not affected by the word-audio setting), the title, a status line, and Start. With a round in progress the status line is "Word N of 5" with small dots and the button is Keep going. A single card keeps its normal width, centred. The round's Home and the Summary's Home both go to `/`.
 - Tricky Words (`PRACTICE_TRICKY_WORDS`) is a custom Match the Word round whose targets are the words from `recentPracticeWords` over the child's completed rounds (up to `questionCount`). Its card only appears when there are such words or a Tricky Words round is in progress. It resumes separately from Match the Word. If no tricky words remain when one starts, a regular Match the Word round starts instead. The parent view labels these rounds "Tricky Words".
 - Pictures are `<img src="/api/images/<pictureId>">`. Question pictures have `alt="Mystery picture"` (it doesn't reveal the answer); card and summary pictures are decorative (`alt=""`).
 - A shared top bar (`TopBar`) has three parts: start (Back, or Home on the round, then Settings), an optional centre, and end (Help, then screen-specific buttons). Grown-up screens leave Settings out.
 - The round (`ActivityScreen`): Home and Settings on the left, the progress track (`ProgressTrack`: done, current, later steps, plus "N of 5" in words) in the centre, Pause on the right. Below: Hear Instructions, the instruction and Help in one row (Help shows the hint, or after the right answer a tip about Next), the picture, then three word cards in a row, each with a Hear pill under it. A word already picked and wrong shows "Tried" (its accessible description; the name stays the word). Feedback and Next share the last row. The "Match the Word" heading is visually hidden.
-- Parent/teacher access: a "Parent or Teacher" button (same quiet style as Back and Help) sits in the top bar on the Start screen (where Back would be). It opens a password modal (`UnlockDialog`) that only its X button closes (backdrop clicks and Escape do nothing). The signed-in grown-up's password unlocks the session on the server (`POST /api/auth/unlock`) and opens `/parent`. Going back to the child's screens locks it again, so the password is asked every time. Grown-up screens whose unlock has timed out (or after a refresh) show `GrownUpGateScreen`, which asks for the password and then reloads the screen.
-- Who's playing? (`/players`) comes right after sign-in and is reachable from the parent/teacher view ("Choose who's playing"). Each child is a large button showing their initial and name. Picking one sets the device's player and opens Start. The parent/teacher view's Back returns to Start when a child is playing, otherwise to Who's playing?.
+- Parent/teacher access: a "Grown-ups" button (lock icon, same quiet style as Help and Settings) sits at the right of the child's home. It opens a dialog named "Parent or Teacher": a password modal (`UnlockDialog`) that only its X button closes (backdrop clicks and Escape do nothing). The signed-in grown-up's password unlocks the session on the server (`POST /api/auth/unlock`) and opens `/parent`. Going back to the child's screens locks it again, so the password is asked every time. Grown-up screens whose unlock has timed out (or after a refresh) show `GrownUpGateScreen`, which asks for the password and then reloads the screen.
+- Who's playing? (`/players`) comes right after sign-in and is reachable from the parent/teacher view ("Choose who's playing"). Each child is a large button showing their initial and name. Picking one sets the device's player and opens the child's home. The parent/teacher view's Back returns to the home when a child is playing, otherwise to Who's playing?.
 - Reading settings belong to each child. `ReadingSettings` takes `settings` and `onChange` props: the Settings dialog edits the playing child (through SettingsContext), and `/parent/:childId` edits that child.
 - Reading settings (text size; font: Standard / OpenDyslexic; read words aloud: On / Off; ask how they chose: Off / On) are for the child's screens. With word audio off, the Hear button beside each answer word is hidden; Hear Instructions is always available. The "Tell us how you chose" prompt after a correct answer is off by default and only appears once a grown-up turns on "Ask how they chose". Settings are stored on the child's profile in MongoDB. They apply right away on screen and are then saved through the API. The settings are for the child, but children can't change them directly. Grown-ups change them in two places: the "Reading settings" panel in the parent/teacher view, or the top bar's Settings button, which opens a modal behind the signed-in grown-up's password (`unlock`) and applies changes live, mid-round. That modal closes the same way (X only), asks for the password every time, and locks the session again when it closes.
 - The grown-up screens (sign-in, Who's playing?, the parent/teacher view) always use standard text size and the standard font, and have no Settings button.

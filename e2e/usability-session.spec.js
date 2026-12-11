@@ -125,7 +125,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     await facilitator.goto('/facilitator')
     await expect(pageHeading(facilitator, 'Facilitator console')).toBeVisible()
     await expect(facilitator.getByText(/^Tester 1 · Started/)).toBeVisible()
-    await expect(fc.testerScreen).toHaveText('Start')
+    await expect(fc.testerScreen).toHaveText('Home')
     await expect(fc.timer).toHaveText('Not started')
 
     // Task 1: start a round.
@@ -182,8 +182,6 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
     // Task 4: the parent view, opening the newest round.
     await startTask(facilitator, 4)
     await tester.getByRole('button', { name: 'Home', exact: true }).click()
-    await expect(pageHeading(tester, 'Choose a game')).toBeVisible()
-    await tester.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(pageHeading(tester, 'Hi, Alex!')).toBeVisible()
     await openParentView(tester)
     await expect(fc.testerScreen).toHaveText('Parent or Teacher')

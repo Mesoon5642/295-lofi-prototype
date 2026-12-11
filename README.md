@@ -161,11 +161,11 @@ The API endpoints, data shapes, and module contracts are in [docs/ARCHITECTURE.m
 ## Demo scenarios
 
 0. **Sign in and pick a player:** open the app → sign in as `admin` / `admin` (a wrong password shows an error) → **Who's playing?** → add a child (e.g. "Sam") → pick **Alex**.
-1. **Independent practice:** Play → Match the Word → Start → answer all five → "You finished 5 words!"
+1. **Independent practice:** on Alex's home ("Hi, Alex!") → the **Match the Word** card → Start → answer all five → "You finished 5 words!"
 2. **Using support:** choose a wrong word ("Let's try again") → Help (shows the first-letter hint) → a word's Hear button → choose the right word → Pause / Continue → Next. (The "Tell us how you chose" note is off by default; turn on **Ask how they chose** in Settings to try it.)
-3. **Tricky words:** Play → on the **Tricky Words** card press Hear to hear what it is → Start. The round only uses words that took more than one try in Alex's recent rounds.
-4. **Resume:** start a round, answer two words, refresh the page. The round reloads from the database where you left off.
-5. **Adult review:** Home → Parent or Teacher (top-left of the top bar) → enter the password `admin` → the overview lists every child with their finished rounds → View results for Alex → open the newest round → check attempts, help and audio use, and the note. Go Back to the child's screens and the password is asked again next time.
+3. **Tricky words:** on the home's **Tricky Words** card press Hear to hear what it is → Start. The round only uses words that took more than one try in Alex's recent rounds.
+4. **Resume:** start a round, answer two words, refresh the page. The round reloads from the database where you left off. Press Home: the Match the Word card says "Word 3 of 5" and offers Keep going.
+5. **Adult review:** Home → **Grown-ups** (top-right of the home) → enter the password `admin` → the overview lists every child with their finished rounds → View results for Alex → open the newest round → check attempts, help and audio use, and the note. Go Back to the child's screens and the password is asked again next time.
 6. **Results per child:** in the parent/teacher view → Choose who's playing → pick Sam → play a round. Sam has no Tricky Words card yet, and Sam's round shows only under Sam's results.
 7. **Sign out:** parent/teacher view → This device → Sign out. The app returns to the sign-in screen.
 

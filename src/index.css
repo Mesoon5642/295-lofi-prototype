@@ -431,16 +431,6 @@ a {
   font-size: var(--fs-child);
 }
 
-/* Start */
-
-.start-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: min(100%, 420px);
-  margin-top: 12px;
-}
-
 /* Who's playing? */
 
 .player-list {
@@ -535,46 +525,136 @@ a {
   text-align: left;
 }
 
-/* Choose activity */
+/* ---------- Child home: greeting and game cards ---------- */
 
+.screen--home {
+  gap: 24px;
+}
+
+/* The greeting sits on the left of the top bar, the buttons on the right. */
+.top-bar--home {
+  align-items: start;
+  margin-bottom: 0;
+}
+
+.top-bar--home .top-bar__start {
+  flex: 1;
+}
+
+.home-greeting .lead {
+  margin-top: 2px;
+}
+
+/* Side by side, equal width; a single card keeps its width, centred. */
 .activity-cards {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 24px;
-  width: 100%;
 }
 
 .activity-card {
+  position: relative;
   display: flex;
+  flex: 0 1 calc(50% - 12px);
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  width: min(100%, 480px);
-  padding: 24px;
+  min-width: min(100%, 320px);
+  overflow: hidden;
   border: 3px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
-.activity-card__picture {
-  width: 160px;
-  height: 160px;
+.activity-card__panel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 250px;
+}
+
+.activity-card__panel .activity-card__picture {
+  width: 220px;
+  height: 220px;
+}
+
+.activity-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 24px 24px;
 }
 
 .activity-card__title {
-  font-size: var(--fs-lead);
+  font-size: calc(30px * var(--scale));
+  font-weight: 700;
 }
 
-.activity-card__about {
+.activity-card__text {
+  color: var(--color-muted);
+  font-size: var(--fs-child);
+}
+
+.activity-card__text--retry {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
+  gap: 8px;
+  color: var(--color-retry-text);
+  font-weight: 600;
 }
 
-.activity-card__note {
-  color: var(--color-muted);
+.activity-card__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* Round Hear button, top-right over the picture panel. */
+.activity-card__hear {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 64px;
+  height: 64px;
+}
+
+/* The status line keeps a little room above Start; Start sits at the card's foot,
+   so the buttons line up when the cards differ in height. */
+.activity-card__title + * {
+  margin-bottom: 8px;
+}
+
+.activity-card__start {
+  width: 100%;
+  margin-top: auto;
+  padding-inline: 20px;
+}
+
+/* "Word N of 5" dots on a card. */
+.mini-track {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mini-track__dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.mini-track__dot.is-done {
+  background: var(--color-primary);
+}
+
+.mini-track__dot.is-current {
+  border-color: var(--color-here);
 }
 
 /* ---------- Reading activity ---------- */

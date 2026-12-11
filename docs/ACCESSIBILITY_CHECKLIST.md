@@ -8,7 +8,7 @@ Run this by hand before each release or demo, and after any change to a child sc
 | Layout (Chromium): child text size, 48 px buttons, visible focus outline, Task card overlap | `e2e/layout.spec.js` | `npm run test:e2e` |
 | Everything else | this checklist | by hand |
 
-**Setup:** `npm run dev`, open http://localhost:5173, sign in as `admin` / `admin` and pick **Alex**. Use Chrome or Edge at 100% zoom unless a step says otherwise. The child screens are **Start**, **Choose a game**, the **Activity** (a round of Match the Word) and the **Summary**. For the Task card steps, start a usability session from the Parent or Teacher view first.
+**Setup:** `npm run dev`, open http://localhost:5173, sign in as `admin` / `admin` and pick **Alex**. Use Chrome or Edge at 100% zoom unless a step says otherwise. The child screens are **Home**, the **Activity** (a round of Match the Word) and the **Summary**. For the Task card steps, start a usability session from the Parent or Teacher view first.
 
 Tick each box, and write anything that fails in the notes column of the results table at the bottom.
 
@@ -21,7 +21,7 @@ Tick each box, and write anything that fails in the notes column of the results 
 
 ## 2. Button size
 
-- [ ] Every button on the child screens is at least **48 px** tall and wide enough to hit easily: word buttons, Hear, Hear Instructions, Help, Pause, Next, Continue, Play, Start, Play Again, Home, Back, Settings, and the Task card toggle.
+- [ ] Every button on the child screens is at least **48 px** tall and wide enough to hit easily: word buttons, Hear, Hear Instructions, Help, Pause, Next, Continue, Start, Keep going, Grown-ups, Play Again, Home, Settings, and the Task card toggle.
 - [ ] Buttons don't sit so close together that a tap on one could hit another (check the word list and the top bar on a tablet-sized window, 768 × 1024).
 
 ## 3. Colour contrast (WCAG AA)
@@ -63,8 +63,7 @@ The sunflower `#f2b705` "you are here" ring (1.6:1) and the `#d6dfeb` card and p
 
 Use **NVDA** (with Chrome or Firefox) or **Windows Narrator** (with Edge). Read each child screen from the top with the down arrow (browse/scan mode), then again with Tab.
 
-- [ ] **Start:** "Hi, Alex!" heading → "Ready to read?" → Play. Parent or Teacher, Settings and Help are announced by name.
-- [ ] **Choose a game:** "Choose a game" heading → each game's title → its description → "Hear about Match the Word" → Start (or Keep going). The game pictures aren't read.
+- [ ] **Home:** "Hi, Alex!" heading → "What do you want to play?" → Help, Settings, Grown-ups → each game's title → its description (or "Word 3 of 5", or "3 words to practice") → "Hear about Match the Word" → Start (or Keep going). The game pictures and the small dots aren't read.
 - [ ] **Activity:** Home, Settings → "1 of 5" → Pause → "Match the Word" heading (visually hidden) → Hear Instructions → the instruction ("Word 1 of 5. Pick the word that matches the picture.") → Help → "Mystery picture" → each word button and its "Hear *word*" button → the feedback, then Next. Help sits beside the instruction, so it comes after it. Check that each control is announced once, by name, that a word already picked is announced with "tried", and that the picture's name never gives away the answer.
 - [ ] **Activity feedback:** "Let's try again", "Nice work!" and the hint are announced when they appear, without moving focus. A second wrong answer announces "Let's try again" again.
 - [ ] **Summary:** "You finished 5 words!" heading → "You kept trying. Great reading!" → "Words you read" and each word → Play Again, Home. The star and the pictures aren't read.
@@ -73,7 +72,7 @@ Use **NVDA** (with Chrome or Firefox) or **Windows Narrator** (with Edge). Read 
 
 ## 6. Dialogs
 
-- [ ] **Parent or Teacher** (UnlockDialog, from Start) and **Settings**: focus starts in the password field, Tab and Shift+Tab stay inside the dialog, and the page behind can't be reached or read.
+- [ ] **Parent or Teacher** (UnlockDialog, from the home's Grown-ups button) and **Settings**: focus starts in the password field, Tab and Shift+Tab stay inside the dialog, and the page behind can't be reached or read.
 - [ ] They close **only with the X** (Close) button: Escape does nothing and clicking the backdrop does nothing. After X, focus goes back to the button that opened the dialog.
 - [ ] **Pause:** focus starts on Continue, Tab stays inside the dialog, and the question behind can't be reached. It closes with **Continue** or **Escape**, and focus returns to Pause. Backdrop clicks do nothing.
 - [ ] The screen reader announces each dialog's title ("Parent or Teacher", "Grown-up settings", "Paused") when it opens.
@@ -95,7 +94,7 @@ Use **NVDA** (with Chrome or Firefox) or **Windows Narrator** (with Edge). Read 
 
 With the mouse unplugged or out of reach:
 
-- [ ] From Start, reach Play, then Match the Word's Start, using only Tab, Shift+Tab, Enter and Space.
+- [ ] From the home, reach Match the Word's Start using only Tab, Shift+Tab, Enter and Space.
 - [ ] Answer all five words, including one wrong answer, Help, a Hear button, and a Pause then Continue (once with Continue and once with Escape).
 - [ ] With "Ask how they chose" on, type a reason and Save, and Skip on another word.
 - [ ] Reach the Summary, then Play Again and Home. Nothing needs a mouse, and no key gets stuck in a control.

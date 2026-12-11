@@ -174,6 +174,7 @@ describe('playing', () => {
     expect((await browser.call(`/api/children/${CHILD}/games`)).data).toEqual({
       trickyWords: ['hat', 'cat', 'dog'],
       inProgress: { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null },
+      progress: { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null },
     })
   })
 

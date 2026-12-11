@@ -373,9 +373,24 @@ describe('getGames and getRounds', () => {
     expect(await getGames(CHILD_ID)).toEqual({
       trickyWords: SEED_TRICKY,
       inProgress: { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null },
+      progress: { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null },
     })
     const { round } = await start()
     expect((await getGames(CHILD_ID)).inProgress[MATCH_THE_WORD.id]).toBe(round.id)
+    expect((await getGames(CHILD_ID)).progress[MATCH_THE_WORD.id]).toEqual({ current: 1, total: 5 })
+  })
+
+  it('reports the word the child is on in each in-progress round', async () => {
+    const { round } = await start()
+    const target = round.questions[0].target
+    await applyRoundAction(round.id, { type: 'SELECT', word: target })
+    await applyRoundAction(round.id, { type: 'NEXT' })
+
+    const games = await getGames(CHILD_ID)
+    expect(games.progress).toEqual({
+      [MATCH_THE_WORD.id]: { current: 2, total: 5 },
+      [PRACTICE_TRICKY_WORDS.id]: null,
+    })
   })
 
   it('only counts tricky words still in the word list', async () => {

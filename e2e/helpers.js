@@ -91,7 +91,7 @@ export async function signIn(page) {
   await expect(pageHeading(page, WHOS_PLAYING)).toBeVisible()
 }
 
-// On Who's playing?: hands the device to Alex (the Start screen).
+// On Who's playing?: hands the device to Alex (the child's home).
 export async function pickAlex(page) {
   await page.getByRole('button', { name: 'Alex', exact: true }).click()
   await expect(pageHeading(page, 'Hi, Alex!')).toBeVisible()
@@ -102,22 +102,16 @@ export async function signInAndPickAlex(page) {
   await pickAlex(page)
 }
 
-// From the Start screen: Play → Choose a game → Match the Word's Start. Returns the
-// round id from the URL.
+// From the child's home: Match the Word's Start (or Keep going). Returns the round id
+// from the URL.
 export async function startMatchTheWord(page) {
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await expect(pageHeading(page, 'Choose a game')).toBeVisible()
-  await startMatchTheWordFromChooser(page)
-  return roundIdFromUrl(page)
-}
-
-export async function startMatchTheWordFromChooser(page) {
   await page
     .getByRole('region', { name: 'Match the Word' })
     .getByRole('button', { name: /^(Start|Keep going)$/ })
     .click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
-  await expect(pageHeading(page, 'Match the Word')).toBeVisible()
+  await expect(pageHeading(page, 'Match the Word')).toBeAttached()
+  return roundIdFromUrl(page)
 }
 
 export function roundIdFromUrl(page) {
@@ -169,9 +163,9 @@ export async function finishRound(page, round, from = 0) {
   }
 }
 
-// From the Start screen: Parent or Teacher → password → the overview.
+// From the child's home: Grown-ups → password → the overview.
 export async function openParentView(page) {
-  await page.getByRole('button', { name: 'Parent or Teacher', exact: true }).click()
+  await page.getByRole('button', { name: 'Grown-ups', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Parent or Teacher' })
   await expect(dialog).toBeVisible()
   await dialog.getByLabel('Parent or teacher password').fill('admin')

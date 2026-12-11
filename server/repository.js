@@ -187,13 +187,16 @@ export async function getGames(childId) {
     getTrickyWords(childId),
     getRounds({ childId, status: 'in_progress' }),
   ])
+  const roundOf = (activity) => inProgress.find((round) => round.activityId === activity.id)
   return {
     trickyWords,
-    inProgress: Object.fromEntries(
-      ACTIVITIES.map((activity) => [
-        activity.id,
-        inProgress.find((round) => round.activityId === activity.id)?.id ?? null,
-      ]),
+    inProgress: Object.fromEntries(ACTIVITIES.map((activity) => [activity.id, roundOf(activity)?.id ?? null])),
+    // Where the child is in each in-progress round, for the home screen's "Word N of 5".
+    progress: Object.fromEntries(
+      ACTIVITIES.map((activity) => {
+        const round = roundOf(activity)
+        return [activity.id, round ? { current: round.currentIndex + 1, total: round.questions.length } : null]
+      }),
     ),
   }
 }

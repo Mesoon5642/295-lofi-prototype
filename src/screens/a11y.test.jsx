@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import TaskCard from '../components/TaskCard.jsx'
-import { MATCH_THE_WORD } from '../content/activities.js'
+import { MATCH_THE_WORD, PRACTICE_TRICKY_WORDS } from '../content/activities.js'
 import { DEFAULT_SETTINGS } from '../content/settings.js'
 import { TEST_TASKS } from '../content/testTasks.js'
 import {
@@ -24,20 +24,20 @@ import { renderWithRouter } from '../test/renderWithRouter.jsx'
 import { SEED_CHILD, SEED_ROUNDS } from '../../server/seed/seedData.js'
 import { SEED_WORDS } from '../../server/seed/words.js'
 import ActivityScreen from './ActivityScreen.jsx'
-import ChooseActivityScreen from './ChooseActivityScreen.jsx'
 import FacilitatorScreen from './FacilitatorScreen.jsx'
 import GrownUpGateScreen from './GrownUpGateScreen.jsx'
+import HomeScreen from './HomeScreen.jsx'
 import ParentHomeScreen from './ParentHomeScreen.jsx'
 import ParentScreen from './ParentScreen.jsx'
 import PlayersScreen from './PlayersScreen.jsx'
 import SignInScreen from './SignInScreen.jsx'
-import StartScreen from './StartScreen.jsx'
 import SummaryScreen from './SummaryScreen.jsx'
 
 // jsdom can't compute colours; contrast is on the manual checklist.
 const AXE_OPTIONS = { rules: { 'color-contrast': { enabled: false } } }
 
 const NOW = '2026-11-12T10:00:00.000Z'
+const NO_PROGRESS = { [MATCH_THE_WORD.id]: null, [PRACTICE_TRICKY_WORDS.id]: null }
 const noop = () => {}
 const resolved = () => Promise.resolve()
 
@@ -158,7 +158,7 @@ async function expectAccessibleScreen(view) {
 
 // --- screens ---
 
-describe('accessibility: child sign-in and start screens', () => {
+describe('accessibility: sign-in, Who’s playing? and home', () => {
   it('Sign in', async () => {
     const view = renderWithRouter(<SignInScreen onSignIn={noop} focusHeading />)
     expect(view.getByRole('heading', { level: 1, name: 'Grown-up sign in' })).toBeTruthy()
@@ -179,41 +179,36 @@ describe('accessibility: child sign-in and start screens', () => {
     await expectAccessibleScreen(view)
   })
 
-  it('Start', async () => {
+  it('Home, without Tricky Words', async () => {
     const view = renderWithRouter(
-      <StartScreen childName={SEED_CHILD.name} onPlay={noop} onParent={noop} focusHeading />,
-    )
-    expect(view.getByRole('heading', { level: 1, name: `Hi, ${SEED_CHILD.name}!` })).toBeTruthy()
-    await expectAccessibleScreen(view)
-  })
-
-  it('Choose a game, without Tricky Words', async () => {
-    const view = renderWithRouter(
-      <ChooseActivityScreen
-        inProgress={{}}
+      <HomeScreen
+        childName={SEED_CHILD.name}
+        progress={NO_PROGRESS}
         practiceWords={[]}
         onStart={noop}
         starting={false}
         error=""
-        onBack={noop}
+        onGrownUps={noop}
         focusHeading
       />,
     )
+    expect(view.getByRole('heading', { level: 1, name: `Hi, ${SEED_CHILD.name}!` })).toBeTruthy()
     expect(view.getAllByRole('heading', { level: 2 })).toHaveLength(1)
     await expectAccessibleScreen(view)
   })
 
-  it('Choose a game, with Tricky Words', async () => {
-    const practiceWords = recentPracticeWords(SEED_ROUNDS)
+  it('Home, with Tricky Words and a round in progress', async () => {
+    const practiceWords = recentPracticeWords(SEED_ROUNDS).map(({ word }) => word)
     expect(practiceWords.length).toBeGreaterThan(0)
     const view = renderWithRouter(
-      <ChooseActivityScreen
-        inProgress={{}}
+      <HomeScreen
+        childName={SEED_CHILD.name}
+        progress={{ ...NO_PROGRESS, [MATCH_THE_WORD.id]: { current: 3, total: 5 } }}
         practiceWords={practiceWords}
         onStart={noop}
         starting={false}
         error=""
-        onBack={noop}
+        onGrownUps={noop}
         focusHeading
       />,
     )

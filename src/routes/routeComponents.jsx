@@ -35,14 +35,13 @@ import { SettingsContext } from '../components/settingsContext.js'
 import { DEFAULT_SETTINGS } from '../content/settings.js'
 import { deriveSignals, getCurrentTask } from '../game/index.js'
 import ActivityScreen from '../screens/ActivityScreen.jsx'
-import ChooseActivityScreen from '../screens/ChooseActivityScreen.jsx'
 import FacilitatorScreen from '../screens/FacilitatorScreen.jsx'
 import GrownUpGateScreen from '../screens/GrownUpGateScreen.jsx'
+import HomeScreen from '../screens/HomeScreen.jsx'
 import ParentHomeScreen from '../screens/ParentHomeScreen.jsx'
 import ParentScreen from '../screens/ParentScreen.jsx'
 import PlayersScreen from '../screens/PlayersScreen.jsx'
 import SignInScreen from '../screens/SignInScreen.jsx'
-import StartScreen from '../screens/StartScreen.jsx'
 import SummaryScreen from '../screens/SummaryScreen.jsx'
 
 const SERVER_TROUBLE = 'We couldn’t reach the game server. Please try again.'
@@ -467,36 +466,21 @@ export function FacilitatorRoute() {
 
 // Child screens
 
-export function StartRoute() {
+export function HomeRoute() {
   const { child } = useRouteLoaderData('child')
-  const navigate = useNavigate()
-  const focusHeading = useFocusHeading()
-  return (
-    <StartScreen
-      childName={child.name}
-      onPlay={() => navigate('/games')}
-      onParent={() => navigate('/parent')}
-      focusHeading={focusHeading}
-    />
-  )
-}
-
-export function ChooseRoute() {
-  const { child } = useRouteLoaderData('child')
-  const { trickyWords, inProgress } = useLoaderData()
+  const { trickyWords, progress } = useLoaderData()
   const navigate = useNavigate()
   const focusHeading = useFocusHeading()
   const { start, starting, error } = useStartRound(child.id)
   return (
-    <ChooseActivityScreen
-      inProgress={Object.fromEntries(
-        Object.entries(inProgress).map(([activityId, id]) => [activityId, id !== null]),
-      )}
+    <HomeScreen
+      childName={child.name}
+      progress={progress}
       practiceWords={trickyWords}
       onStart={start}
       starting={starting}
       error={error}
-      onBack={() => navigate('/')}
+      onGrownUps={() => navigate('/parent')}
       focusHeading={focusHeading}
     />
   )
@@ -520,7 +504,7 @@ export function PlayRoute() {
     <ActivityScreen
       key={round.id}
       initialRound={round}
-      onBack={() => navigate('/games')}
+      onBack={() => navigate('/')}
       onComplete={handleComplete}
       focusHeading={focusHeading}
     />
