@@ -9,8 +9,13 @@ export default function StartScreen({ childName, onPlay, onParent, focusHeading 
   return (
     <>
       <TopBar
-        onParent={() => setSigningIn(true)}
         helpTip="Press Play to read words. Grown-ups can sign in with Parent or Teacher at the top."
+        end={
+          <button type="button" className="btn btn--quiet" onClick={() => setSigningIn(true)}>
+            <Icon name="people" size={22} />
+            <span>Parent or Teacher</span>
+          </button>
+        }
       />
       <main className="screen screen--center">
         <ScreenHeading focusOnMount={focusHeading}>Hi, {childName}!</ScreenHeading>

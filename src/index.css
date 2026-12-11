@@ -97,7 +97,7 @@ body {
 
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 36px 48px;
+  padding: 24px 36px 36px;
   font-size: var(--fs-child);
 }
 
@@ -288,38 +288,57 @@ a {
 
 /* ---------- Top bar ---------- */
 
+/* Start (Back/Home, Settings), an optional centre (the round's progress track), and
+   end (Help, Pause, Grown-ups). The tip row only takes space when it has a tip. */
 .top-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'back size help'
-    'tip tip tip';
+    'start end'
+    'tip tip';
   align-items: center;
-  gap: 8px 12px;
+  gap: 0 16px;
   margin-bottom: 24px;
 }
 
-.top-bar__back {
-  grid-area: back;
-  justify-self: start;
-  min-height: 48px;
+/* The sides never squeeze their buttons; the track stays as central as they allow. */
+.top-bar--with-center {
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas:
+    'start center end'
+    'tip tip tip';
 }
 
-.top-bar__middle {
-  grid-area: size;
+.top-bar__start,
+.top-bar__end {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
 }
 
-.top-bar__help {
-  grid-area: help;
+.top-bar__start {
+  grid-area: start;
+  justify-self: start;
+}
+
+.top-bar__center {
+  grid-area: center;
+  justify-self: center;
+}
+
+.top-bar__end {
+  grid-area: end;
   justify-self: end;
+  justify-content: flex-end;
 }
 
 .top-bar__tip {
   grid-area: tip;
+}
+
+.top-bar__tip:not(:empty) {
+  margin-top: 12px;
 }
 
 .tip,
@@ -560,62 +579,81 @@ a {
 
 /* ---------- Reading activity ---------- */
 
-.activity-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
+/* Progress track: 5 steps joined by short bars. Done = indigo with a tick, current =
+   its number in a sunflower ring, later = outlined. "N of 5" says it in words. */
 .progress {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
-.progress__text {
-  font-size: var(--fs-child);
-  font-weight: 700;
-}
-
-.progress__dots {
+.progress-track {
   display: flex;
-  gap: 8px;
-  padding: 0;
+  align-items: center;
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.progress__dot {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--color-primary);
+.progress-track__step {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: var(--color-surface);
+  font-family: var(--font-standard);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.progress__dot.is-done {
+.progress-track__step + .progress-track__step {
+  margin-left: 40px;
+}
+
+/* The bar that leads into each step: indigo up to the current step. */
+.progress-track__step + .progress-track__step::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 6px);
+  width: 28px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+
+.progress-track__step.is-done::before,
+.progress-track__step.is-current::before {
   background: var(--color-primary);
 }
 
-.progress__dot.is-current {
-  width: 22px;
-  height: 22px;
-  margin-top: -3px;
-  background: var(--color-primary-soft);
-  border-width: 3px;
+.progress-track__step.is-done {
+  background: var(--color-primary);
+  color: #ffffff;
 }
 
-.tool-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+.progress-track__step.is-current {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--color-here);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
-.tool-row__pause {
-  margin-left: auto;
+.progress-track__step.is-todo {
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.progress__text {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .audio-note {
@@ -626,10 +664,38 @@ a {
   font-size: var(--fs-ui);
 }
 
+.screen--activity {
+  gap: 18px;
+}
+
+.top-bar--with-center {
+  margin-bottom: 18px;
+}
+
+.screen--activity .hint-region:empty {
+  margin-top: -18px;
+}
+
 .question {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Hear Instructions, the instruction, then Help. */
+.prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.icon-button--hear {
+  width: 52px;
+  height: 52px;
 }
 
 .question__prompt {
@@ -638,30 +704,25 @@ a {
   line-height: 1.3;
 }
 
-.question__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-}
-
 .picture {
   display: block;
   width: 100%;
   height: auto;
 }
 
+/* 200 px on a 1024 × 768 tablet; up to 240 px when there is height to spare. */
 .question__picture {
-  max-width: 360px;
-  justify-self: center;
+  width: clamp(160px, calc(100vh - 580px), 240px);
+  height: auto;
   /* Same corner as the drawing's background (rx 28 of 200), at any size. */
   border-radius: 14%;
 }
 
 .word-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -669,36 +730,65 @@ a {
 
 .word-choice {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .word-button {
-  flex: 1;
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 96px;
-  padding: 8px 20px;
+  width: 100%;
+  min-height: 120px;
+  padding: 8px 16px;
   border: 3px solid var(--color-border);
   border-radius: var(--radius-word);
   background: var(--color-surface);
+  color: var(--color-text);
   font-size: var(--fs-word);
   font-weight: 600;
+  line-height: 1.2;
   letter-spacing: 0.06em;
-  text-transform: none;
+  overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.word-button:hover {
+.word-button:hover,
+.word-button:focus-visible {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
 }
 
-.word-button[aria-disabled='true'] {
+/* Picked and not the answer: retry colours plus the word "Tried". */
+.word-button.is-tried,
+.word-button.is-tried:hover {
+  border-color: var(--color-retry-border);
+  background: var(--color-retry-bg);
+}
+
+.word-button__tried {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-retry-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+
+/* Locked after the right answer. */
+.word-button[aria-disabled='true'],
+.word-button[aria-disabled='true']:hover {
   cursor: default;
   background: var(--color-surface);
   border-color: var(--color-line);
@@ -707,24 +797,35 @@ a {
 
 .word-button.is-answer,
 .word-button.is-answer:hover {
-  border-color: var(--color-success-text);
+  border: 4px solid var(--color-success-text);
   background: var(--color-success-bg);
   color: var(--color-success-text);
 }
 
 .speaker-button {
-  flex-direction: column;
-  gap: 2px;
-  min-width: 80px;
-  padding: 6px 10px;
-  font-size: var(--fs-small);
+  padding: 6px 18px;
 }
 
 /* Live regions stay in the DOM (so they announce), but take no space when empty. */
-.feedback-region:empty,
 .hint-region:empty,
 .screen-error:empty {
   margin-top: -20px;
+}
+
+/* Feedback with Next beside it after a right answer. */
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.feedback-region {
+  flex: 1 1 320px;
+}
+
+.answer-row__next {
+  margin-left: auto;
 }
 
 .feedback {
@@ -781,14 +882,14 @@ a {
   font-size: var(--fs-child);
 }
 
+.answer-row .explain,
+.answer-row .thanks {
+  flex: 1 1 100%;
+}
+
 .thanks {
   font-weight: 600;
   color: var(--color-success-text);
-}
-
-.next-row {
-  display: flex;
-  justify-content: flex-end;
 }
 
 /* Pause dialog */
@@ -1360,37 +1461,73 @@ a {
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 700px) {
-  .question__body {
+/* The round's top bar: the track moves to its own row when the bar is narrow. */
+@media (max-width: 900px) {
+  .top-bar--with-center {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'start end'
+      'center center'
+      'tip tip';
+    row-gap: 12px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .app[data-text-size='large'] .top-bar--with-center,
+  .app[data-font='dyslexic'] .top-bar--with-center {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'start end'
+      'center center'
+      'tip tip';
+    row-gap: 12px;
+  }
+}
+
+/* Narrow, or Larger text on a narrow tablet: the words stack as full-width cards,
+   each with its Hear pill on the right. */
+@media (max-width: 600px) {
+  .word-list {
     grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .word-choice {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .word-button {
+    min-height: 96px;
   }
 
   .question__picture {
-    max-width: 260px;
+    width: 160px;
+  }
+}
+
+@media (max-width: 800px) {
+  .app[data-text-size='large'] .word-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .app[data-text-size='large'] .word-choice {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .app[data-text-size='large'] .question__picture {
+    width: 160px;
   }
 }
 
 @media (max-width: 560px) {
-  .top-bar {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'back help'
-      'size size'
-      'tip tip';
-  }
-
-  .top-bar__middle {
-    justify-self: center;
-  }
-
   .app {
     --fs-word: calc(40px * var(--scale));
     --fs-h1: calc(32px * var(--scale));
     padding: 16px 16px 40px;
-  }
-
-  .tool-row__pause {
-    margin-left: 0;
   }
 }
 

@@ -2,6 +2,7 @@
 
 const PATHS = {
   back: <path d="M15.5 5l-7 7 7 7" />,
+  chev: <path d="M8.5 5l7 7-7 7" />,
   help: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -41,6 +42,25 @@ const PATHS = {
   check: <path d="M5 12.5l4.5 4.5L19 7" />,
   retry: <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.5M4.5 4v4.5H9" />,
   home: <path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5" />,
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  device: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2.5" />
+      <path d="M10.5 17.5h3" />
+    </>
+  ),
+  clipboard: (
+    <>
+      <rect x="5" y="4.5" width="14" height="16.5" rx="2" />
+      <path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3" />
+    </>
+  ),
   star: (
     <path
       d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"

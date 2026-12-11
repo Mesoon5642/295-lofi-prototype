@@ -56,7 +56,7 @@ The sunflower `#f2b705` "you are here" ring (1.6:1) and the `#d6dfeb` card and p
 ## 4. Visible focus
 
 - [ ] Press Tab through every screen (child and grown-up). Every control shows a clear focus outline (a thick dark outline), including word buttons, the Task card toggle, links, inputs, checkboxes, radio buttons and the sideways-scrolling tables.
-- [ ] When a new screen or question opens, its heading shows a dashed outline (focus moved there) and the next Tab goes to the next control after it.
+- [ ] When a new screen or question opens, its heading shows a dashed outline (focus moved there) and the next Tab goes to the next control after it. On the Activity the "Match the Word" heading is visually hidden, so on arrival no outline shows; the next Tab goes to Home. After Next, the new instruction shows the dashed outline.
 - [ ] Focus is never lost to the top of the page after an action: after Next it moves to the new question, after Continue it returns to Pause, after Save or Skip on "Tell us how you chose" it moves to Next.
 
 ## 5. Screen reader reading order
@@ -65,7 +65,7 @@ Use **NVDA** (with Chrome or Firefox) or **Windows Narrator** (with Edge). Read 
 
 - [ ] **Start:** "Hi, Alex!" heading → "Ready to read?" → Play. Parent or Teacher, Settings and Help are announced by name.
 - [ ] **Choose a game:** "Choose a game" heading → each game's title → its description → "Hear about Match the Word" → Start (or Keep going). The game pictures aren't read.
-- [ ] **Activity:** "Match the Word" heading → "1 of 5" → the instruction ("Word 1 of 5. Pick the word that matches the picture.") → "Mystery picture" → each word button and its "Hear *word*" button → Help, Pause, Next. Help sits in the top bar and Pause in the row above the instruction, so in browse mode they come before the heading; check that each is announced once, by name, and that the picture's name never gives away the answer.
+- [ ] **Activity:** Home, Settings → "1 of 5" → Pause → "Match the Word" heading (visually hidden) → Hear Instructions → the instruction ("Word 1 of 5. Pick the word that matches the picture.") → Help → "Mystery picture" → each word button and its "Hear *word*" button → the feedback, then Next. Help sits beside the instruction, so it comes after it. Check that each control is announced once, by name, that a word already picked is announced with "tried", and that the picture's name never gives away the answer.
 - [ ] **Activity feedback:** "Let's try again", "Nice work!" and the hint are announced when they appear, without moving focus. A second wrong answer announces "Let's try again" again.
 - [ ] **Summary:** "You finished 5 words!" heading → "You kept trying. Great reading!" → "Words you read" and each word → Play Again, Home. The star and the pictures aren't read.
 - [ ] **Task card, expanded:** read after all of the screen's main content, as "Usability test task", then "Task 2 of 6, expanded", then the scenario.

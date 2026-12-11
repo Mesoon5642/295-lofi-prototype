@@ -181,7 +181,7 @@ test('a facilitator runs Tasks 1–4 with a tester, then ends, exports and reset
 
     // Task 4: the parent view, opening the newest round.
     await startTask(facilitator, 4)
-    await tester.getByRole('button', { name: 'Back', exact: true }).click()
+    await tester.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(pageHeading(tester, 'Choose a game')).toBeVisible()
     await tester.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(pageHeading(tester, 'Hi, Alex!')).toBeVisible()
