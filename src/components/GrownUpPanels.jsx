@@ -52,7 +52,7 @@ export function AddChildForm({ onAdd }) {
         />
       </label>
       <button type="submit" className="btn btn--secondary" aria-disabled={saving || undefined}>
-        <Icon name="people" />
+        <Icon name="plus" size={22} />
         <span>{saving ? 'Adding…' : 'Add child'}</span>
       </button>
       <p className="add-child__message" role="status">

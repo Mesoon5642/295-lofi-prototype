@@ -14,7 +14,7 @@ export function renderWithRouter(
   { path = '/', initialEntries = [path], routes = [], settings = DEFAULT_SETTINGS } = {},
 ) {
   const router = createMemoryRouter([{ path, element }, ...routes], { initialEntries })
-  const settingsValue = { childId: 'child-alex', settings, updateSettings: () => {} }
+  const settingsValue = { childId: 'child-alex', childName: 'Alex', settings, updateSettings: () => {} }
   const user = userEvent.setup()
   const result = render(
     <SettingsContext value={settingsValue}>

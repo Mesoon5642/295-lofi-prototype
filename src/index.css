@@ -427,10 +427,6 @@ a {
   color: var(--color-muted);
 }
 
-.section-title {
-  font-size: var(--fs-child);
-}
-
 /* Who's playing? */
 
 .player-list {
@@ -444,13 +440,14 @@ a {
   list-style: none;
 }
 
+/* Each child is a 160 px white card with their initial in an indigo circle. */
 .player-button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  min-width: 150px;
-  padding: 20px 24px;
+  gap: 12px;
+  width: 160px;
+  padding: 24px 12px 20px;
   border: 3px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -479,13 +476,17 @@ a {
   border-radius: 50%;
   background: var(--color-primary);
   color: #fff;
-  font-size: 2rem;
+  font-size: 36px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .player-button__name {
-  font-size: var(--fs-lead);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .players-panel {
@@ -501,7 +502,11 @@ a {
 }
 
 .add-child .field {
-  flex: 1 1 200px;
+  flex: 1 1 180px;
+}
+
+.add-child .btn {
+  min-height: 52px;
 }
 
 .add-child__message {
@@ -976,7 +981,7 @@ a {
 
 .pause-dialog {
   width: min(92vw, 460px);
-  padding: 36px 28px;
+  padding: 36px 32px 32px;
   border: 0;
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -985,13 +990,30 @@ a {
   font-size: var(--fs-child);
 }
 
+.pause-dialog__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
 .pause-dialog h2 {
   font-size: var(--fs-h1);
   margin-bottom: 8px;
 }
 
 .pause-dialog p {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
+  color: var(--color-muted);
+}
+
+.pause-dialog .btn {
+  width: 100%;
 }
 
 .pause-dialog::backdrop,
@@ -999,16 +1021,23 @@ a {
   background: rgb(19 35 58 / 0.6);
 }
 
-/* Grown-up dialogs (sign in, settings) */
-
+/* Grown-up dialogs (Parent or Teacher, Grown-up settings): always standard size, so
+   the child's Larger text never reaches them. */
 .adult-dialog {
+  --fs-small: 16px;
+  --fs-ui: 18px;
+  --fs-child: 18px;
+  --fs-lead: 26px;
+
   width: min(92vw, 520px);
+  max-height: calc(100vh - 32px);
   padding: 28px;
   border: 0;
   border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: var(--fs-ui);
+  font-size: 18px;
+  line-height: 1.5;
 }
 
 .adult-dialog__head {
@@ -1016,12 +1045,26 @@ a {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .adult-dialog h2 {
-  font-size: var(--fs-lead);
+  font-size: 26px;
+  font-weight: 700;
   line-height: 1.2;
+}
+
+.adult-dialog__subtitle {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+/* The pill submit button on grown-up forms (Sign in, Open, Unlock, Continue). */
+.btn--form {
+  min-height: 52px;
+  padding: 10px 28px;
+  font-size: 18px;
 }
 
 .dialog-form {
@@ -1034,10 +1077,12 @@ a {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
   font-weight: 600;
 }
 
 .field__input {
+  width: 100%;
   min-height: 52px;
   padding: 8px 14px;
   border: 2px solid var(--color-border);
@@ -1067,46 +1112,36 @@ a {
   margin-top: -14px;
 }
 
-.dialog-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.dialog-settings__title {
-  margin: 0;
-  font-size: var(--fs-child);
-}
-
-.dialog-settings__note {
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-}
-
-/* Reading settings (text size and font) */
+/* Reading settings: each a label above a full-width pill toggle group. */
 
 .reading-settings {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  max-width: 520px;
 }
 
 .setting-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .setting-row__label {
-  min-width: 5.5em;
   font-weight: 600;
 }
 
+.setting-row .toggle-group {
+  display: flex;
+}
+
+.setting-row .toggle-group__option {
+  flex: 1;
+}
+
 .setting-row__note {
-  margin-top: -6px;
   color: var(--color-muted);
-  font-size: var(--fs-small);
+  font-size: 16px;
 }
 
 /* ---------- Summary ---------- */
@@ -1115,18 +1150,24 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 120px;
-  height: 120px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
   background: #fff2c2;
   color: #b07800;
 }
 
+.section-title {
+  font-size: var(--fs-child);
+  font-weight: 600;
+}
+
+/* "Words you read": small picture cards, the word under each. */
 .read-words {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -1136,16 +1177,32 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 104px;
-  font-size: var(--fs-child);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  gap: 8px;
+  width: 132px;
+  padding: 10px 10px 12px;
+  border: 3px solid var(--color-line);
+  border-radius: var(--radius-word);
+  background: var(--color-surface);
 }
 
-.read-words__item .picture {
-  width: 88px;
-  height: 88px;
+.read-words__panel {
+  display: block;
+  width: 100px;
+}
+
+.read-words__panel .picture {
+  border-radius: 14%;
+}
+
+.read-words__word {
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.screen--summary .button-row {
+  margin-top: 8px;
 }
 
 /* ---------- Parent / teacher ---------- */

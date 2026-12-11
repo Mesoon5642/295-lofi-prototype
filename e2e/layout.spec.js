@@ -117,7 +117,7 @@ for (const viewport of VIEWPORTS) {
       await expectVisibleFocus(page, 'Activity', 5)
     })
 
-    test('the task card never covers the word buttons, Help, Pause or Next', async ({
+    test('the task card never covers the word buttons, Help, Pause, Settings or Next', async ({
       page,
       request,
     }) => {
@@ -135,6 +135,7 @@ for (const viewport of VIEWPORTS) {
         ['word button', wordButtons(page)],
         ['Help', page.getByRole('button', { name: 'Help', exact: true })],
         ['Pause', page.getByRole('button', { name: 'Pause', exact: true })],
+        ['Settings', page.getByRole('button', { name: 'Settings', exact: true })],
       ]
       await expectNoOverlap(card, controls)
 

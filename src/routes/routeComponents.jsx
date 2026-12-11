@@ -116,7 +116,7 @@ function useSignOut() {
 function ChildLook({ child, busy }) {
   const [settings, updateSettings] = useChildSettings(child)
   const settingsValue = useMemo(
-    () => ({ childId: child?.id ?? null, settings, updateSettings }),
+    () => ({ childId: child?.id ?? null, childName: child?.name ?? null, settings, updateSettings }),
     [child, settings, updateSettings],
   )
   const look = child ? settings : STANDARD_LOOK

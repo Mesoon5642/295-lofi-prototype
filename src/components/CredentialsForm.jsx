@@ -92,7 +92,7 @@ export default function CredentialsForm({
       <p key={failedAttempts} className="dialog-form__error" role="alert">
         {failedAttempts > 0 && error}
       </p>
-      <button type="submit" className="btn btn--primary btn--big" aria-disabled={checking || undefined}>
+      <button type="submit" className="btn btn--primary btn--form" aria-disabled={checking || undefined}>
         {checking ? 'Checking…' : submitLabel}
       </button>
     </form>

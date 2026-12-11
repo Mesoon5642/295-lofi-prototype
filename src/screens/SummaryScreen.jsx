@@ -21,7 +21,7 @@ export default function SummaryScreen({
         onBack={onHome}
         helpTip="Press Play Again to read more words, or Home to go back."
       />
-      <main className="screen screen--center">
+      <main className="screen screen--center screen--summary">
         {/* One badge, always the same: a celebration, not a rating. */}
         <div className="celebrate" aria-hidden="true">
           <Icon name="star" size={72} />
@@ -35,8 +35,10 @@ export default function SummaryScreen({
         <ul className="read-words">
           {summary.words.map((w, i) => (
             <li key={`${w.word}-${i}`} className="read-words__item">
-              <Picture pictureId={round.questions[i].pictureId} decorative />
-              <span>{w.word}</span>
+              <span className="read-words__panel">
+                <Picture pictureId={round.questions[i].pictureId} decorative />
+              </span>
+              <span className="read-words__word">{w.word}</span>
             </li>
           ))}
         </ul>
@@ -51,11 +53,11 @@ export default function SummaryScreen({
             onClick={onPlayAgain}
             aria-disabled={starting || undefined}
           >
-            <Icon name="play" size={32} />
+            <Icon name="play" size={30} />
             <span>Play Again</span>
           </button>
           <button type="button" className="btn btn--secondary btn--big" onClick={onHome}>
-            <Icon name="home" size={32} />
+            <Icon name="home" size={30} />
             <span>Home</span>
           </button>
         </div>

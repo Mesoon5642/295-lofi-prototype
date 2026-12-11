@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import Icon from './Icon.jsx'
 
 // Modal pause overlay built on <dialog>: the browser traps focus and makes
 // the rest of the page inert. Escape and Continue both resume.
@@ -28,6 +29,9 @@ export default function PauseDialog({ onContinue }) {
       onCancel={handleCancel}
       onClose={onContinue}
     >
+      <span className="pause-dialog__badge" aria-hidden="true">
+        <Icon name="pause" size={36} />
+      </span>
       <h2 id={titleId}>Paused</h2>
       <p id={textId}>Take a break. Your place is saved.</p>
       <button
